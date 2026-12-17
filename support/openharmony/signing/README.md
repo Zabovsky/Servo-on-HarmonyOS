@@ -1,0 +1,41 @@
+# OHOS / HarmonyOS signing prep
+
+Secrets stay **out of git**. Materials under this directory (`*.cer` / `*.p7b` / `*.p12` / `signing-configs.json`) are gitignored.
+
+## MatePad / product `harmonyos`
+
+1. Open **only** `support/openharmony` in DevEco Studio.
+2. Select product **`harmonyos`** (only product in this tree).
+3. Connect **HUAWEI MatePad Edge** (developer mode + USB debugging).
+4. **File → Project Structure → Signing Configs** → enable **Automatically generate signature**.
+5. Export for `mach package` / hvigor:
+
+```powershell
+cd G:\Prodjekt\servo\support\openharmony
+.\signing\New-SigningConfigs.ps1 -RestoreBuildProfile
+. .\Set-DevEcoEnv.ps1 -Persist
+```
+
+That writes `signing-configs.json` (and local material copies) and strips secrets from `build-profile.json5`.
+
+6. Ensure the user env points at the export:
+
+```powershell
+$env:SERVO_OHOS_SIGNING_CONFIG = "G:\Prodjekt\servo\support\openharmony\signing\signing-configs.json"
+```
+
+`Set-DevEcoEnv.ps1 -Persist` sets this when the file exists. Servo’s root `hvigorfile.ts` loads `SERVO_OHOS_SIGNING_CONFIG` at package time.
+
+## Bootstrap without device-bound HarmonyOS certs
+
+For Sync / tooling only (install on MatePad may still fail):
+
+```powershell
+.\signing\New-SigningConfigs.ps1 -UseOpenHarmonyDebug -RestoreBuildProfile
+```
+
+This reuses OpenHarmony debug materials under the `hos` name. Prefer real automatic signing before claiming device install.
+
+## Template
+
+See [signing-configs.example.json](signing-configs.example.json) for the expected shape (`default` = OpenHarmony, `hos` = HarmonyOS).

@@ -1,6 +1,15 @@
 [workspace]
 resolver = "2"
 members = [
+    "browser/ai-core",
+    "browser/ai-llama",
+    "browser/ai-translation",
+    "browser/browser-storage",
+    "browser/compatibility",
+    "browser/engine-api",
+    "browser/engine-arkweb",
+    "browser/engine-manager",
+    "browser/engine-servo",
     "components/media/examples",
     "components/svg",
     "components/vedro/backends/sqlite",
@@ -316,6 +325,15 @@ zeroize = "1.8"
 # be listed here, between the `Begin` and `End` comments, so that we can easily find and
 # update the version requirements when bumping the workspace version.
 # Begin workspace-version dependencies - Don't change this comment, we grep for it in scripts!
+ai-core = { version = "=0.9.0", path = "browser/ai-core" }
+ai-llama = { version = "=0.9.0", path = "browser/ai-llama" }
+ai-translation = { version = "=0.9.0", path = "browser/ai-translation" }
+browser-storage = { version = "=0.9.0", path = "browser/browser-storage" }
+compatibility = { version = "=0.9.0", path = "browser/compatibility" }
+engine-api = { version = "=0.9.0", path = "browser/engine-api" }
+engine-arkweb = { version = "=0.9.0", path = "browser/engine-arkweb" }
+engine-manager = { version = "=0.9.0", path = "browser/engine-manager" }
+engine-servo = { version = "=0.9.0", path = "browser/engine-servo" }
 deny_public_fields = { package = "servo-deny-public-fields", version = "=0.9.0", path = "components/deny_public_fields" }
 devtools = { package = "servo-devtools", version = "=0.9.0", path = "components/devtools" }
 devtools_traits = { package = "servo-devtools-traits", version = "=0.9.0", path = "components/shared/devtools" }

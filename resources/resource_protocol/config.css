@@ -1,56 +1,123 @@
+/* nightTab-inspired theme for servo:config */
+
+:root {
+  --sfwindow: #1e2128;
+  --sfsecondary: #2a2e38;
+  --fg: #f0f2f5;
+  --muted: #8b929e;
+  --accent: #1a8cff;
+  --hover: #323743;
+}
+
+html,
 body {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
+  height: 100%;
+  margin: 0;
+  background: var(--sfwindow);
+  color: var(--fg);
+  font-family: "Open Sans", "Segoe UI", "Noto Sans", sans-serif;
+}
+
+body {
+  padding: 0 16px 24px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 input {
-    border-radius: 4px;
+  border-radius: 0;
+  border: none;
+  outline: none;
+  background: var(--sfsecondary);
+  color: var(--fg);
+  font: inherit;
 }
 
 .search {
-    height: 24px;
-    width: calc(100% - 6px);
-    margin-top: 12px;
-    margin-bottom: 12px;
-    margin-right: 6px;
-    padding: 4px;
+  height: 36px;
+  width: calc(100% - 6px);
+  margin-top: 16px;
+  margin-bottom: 16px;
+  margin-right: 6px;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+.search::placeholder {
+  color: var(--muted);
 }
 
 table {
-    border-collapse: collapse;
+  border-collapse: collapse;
+  width: 100%;
 }
 
-table, th, td {
-    border: 0;
+table,
+th,
+td {
+  border: 0;
+}
+
+th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+td {
+  padding: 8px 10px;
+  vertical-align: middle;
 }
 
 tr:nth-child(2n) {
-    background-color: #f0f0f0;
+  background-color: var(--sfsecondary);
+}
+
+tr:hover {
+  background-color: var(--hover);
 }
 
 .value-editor {
-    margin: 2px;
-    padding: 2px;
+  margin: 2px;
+  padding: 4px 8px;
+  background: var(--sfwindow);
+  color: var(--fg);
+  border: none;
+  border-radius: 0;
 }
 
 .switch-button {
-    margin: 2px;
-    padding: 2px;
-    border-radius: 4px;
-    background: #cfcfcf;
-    border: 0;
+  margin: 2px;
+  padding: 6px 10px;
+  border-radius: 0;
+  background: var(--sfsecondary);
+  color: var(--fg);
+  border: 0;
+  cursor: pointer;
+}
+
+.switch-button:hover {
+  background: var(--accent);
+  color: var(--sfwindow);
 }
 
 .icon {
-    width: 24px;
-    height: 24px;
+  width: 24px;
+  height: 24px;
 }
 
 .hidden {
-    display: none;
+  display: none;
 }
 
 .default {
-    font-weight: bold;
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.pref-name {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
 }

@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use std::cell::{Cell, Ref, RefCell, RefMut};
+use std::collections::HashMap;
 use std::rc::Rc;
 #[cfg(target_os = "android")]
 use std::sync::atomic::AtomicU64;
@@ -20,6 +21,11 @@ use url::Url;
 
 use crate::parser::location_bar_input_to_url;
 use crate::running_app_state::{RunningAppState, UserInterfaceCommand, WebViewCollection};
+
+#[cfg(not(any(target_os = "android", target_env = "ohos")))]
+use engine_api::{EngineCreateConfig, EngineKind, LoadState as EngineLoadState, TabId};
+#[cfg(not(any(target_os = "android", target_env = "ohos")))]
+use engine_manager::{EngineManager, SwitchResult};
 
 // This should vary by zoom level and maybe actual text size (focused or under cursor)
 #[cfg_attr(any(target_os = "android", target_env = "ohos"), expect(dead_code))]
@@ -80,6 +86,15 @@ pub(crate) struct ServoShellWindow {
     pending_favicon_loads: RefCell<Vec<WebViewId>>,
     /// Pending [`UserInterfaceCommand`] that have yet to be processed by the main loop.
     pending_commands: RefCell<Vec<UserInterfaceCommand>>,
+    /// Multi-engine tab bindings (desktop chrome only).
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    engine_manager: RefCell<EngineManager>,
+    /// Maps Servo [`WebViewId`]s to engine-manager [`TabId`]s.
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    webview_tabs: RefCell<HashMap<WebViewId, TabId>>,
+    /// Last engine-switch status line for the chrome status area.
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    engine_status: RefCell<Option<String>>,
 }
 
 pub(crate) enum TopLevelWebViewCreationRequest {
@@ -97,6 +112,12 @@ impl ServoShellWindow {
             needs_repaint: Default::default(),
             pending_favicon_loads: Default::default(),
             pending_commands: Default::default(),
+            #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+            engine_manager: RefCell::new(EngineManager::new()),
+            #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+            webview_tabs: RefCell::new(HashMap::new()),
+            #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+            engine_status: RefCell::new(None),
         }
     }
 
@@ -198,6 +219,21 @@ impl ServoShellWindow {
 
     pub(crate) fn add_webview(&self, webview: WebView) {
         webview.notify_theme_change(self.platform_window.theme());
+        #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+        {
+            let url = webview.url().map(|url| url.to_string());
+            match self.engine_manager.borrow_mut().open_tab(EngineCreateConfig {
+                url,
+                ..Default::default()
+            }) {
+                Ok(tab_id) => {
+                    self.webview_tabs.borrow_mut().insert(webview.id(), tab_id);
+                },
+                Err(error) => {
+                    warn!("Failed to register tab with engine manager: {error}");
+                },
+            }
+        }
         self.webview_collection.borrow_mut().add(webview);
         self.set_needs_update();
         self.set_needs_repaint();
@@ -267,6 +303,10 @@ impl ServoShellWindow {
         let mut webview_collection = self.webview_collection.borrow_mut();
         if webview_collection.remove(webview_id).is_none() {
             return;
+        }
+        #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+        if let Some(tab_id) = self.webview_tabs.borrow_mut().remove(&webview_id) {
+            self.engine_manager.borrow_mut().close_tab(tab_id);
         }
         self.platform_window
             .dismiss_embedder_controls_for_webview(webview_id);
@@ -407,6 +447,14 @@ impl ServoShellWindow {
                     let platform_window = create_platform_window(url);
                     state.open_window(platform_window, creation_request);
                 },
+                #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+                UserInterfaceCommand::CycleEngine => {
+                    self.handle_cycle_engine();
+                },
+                #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+                UserInterfaceCommand::SwitchEngine(kind) => {
+                    self.handle_switch_engine(kind);
+                },
             }
         }
     }
@@ -418,6 +466,137 @@ impl ServoShellWindow {
             // There are two sites like this; this is the a11y activation site.
             webview.set_accessibility_active(active);
         }
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    pub(crate) fn active_engine_kind(&self) -> Option<EngineKind> {
+        let webview = self.active_webview()?;
+        let tab = *self.webview_tabs.borrow().get(&webview.id())?;
+        self.engine_manager.borrow().active_kind(tab)
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    pub(crate) fn active_engine_uses_servo_surface(&self) -> bool {
+        let Some(webview) = self.active_webview() else {
+            return true;
+        };
+        let Some(tab) = self.webview_tabs.borrow().get(&webview.id()).copied() else {
+            return true;
+        };
+        self.engine_manager.borrow().uses_servo_surface(tab)
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    pub(crate) fn active_engine_placeholder_message(&self) -> Option<String> {
+        let webview = self.active_webview()?;
+        let tab = *self.webview_tabs.borrow().get(&webview.id())?;
+        self.engine_manager.borrow().placeholder_message(tab)
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    pub(crate) fn take_engine_status(&self) -> Option<String> {
+        self.engine_status.borrow_mut().take()
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    pub(crate) fn sync_active_servo_engine_state(&self) {
+        let Some(webview) = self.active_webview() else {
+            return;
+        };
+        let Some(tab) = self.webview_tabs.borrow().get(&webview.id()).copied() else {
+            return;
+        };
+        let url = webview.url().map(|url| url.to_string());
+        let load_state = match webview.load_status() {
+            servo::LoadStatus::Started | servo::LoadStatus::HeadParsed => EngineLoadState::Loading,
+            servo::LoadStatus::Complete => {
+                if url.is_some() {
+                    EngineLoadState::Committed
+                } else {
+                    EngineLoadState::Idle
+                }
+            },
+            servo::LoadStatus::Stopped => EngineLoadState::Idle,
+        };
+        let _ = self.engine_manager.borrow_mut().sync_servo_tab(
+            tab,
+            url,
+            load_state,
+            webview.can_go_back(),
+            webview.can_go_forward(),
+        );
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    fn handle_cycle_engine(&self) {
+        let Some(webview) = self.active_webview() else {
+            return;
+        };
+        let Some(tab) = self.webview_tabs.borrow().get(&webview.id()).copied() else {
+            warn!("No engine-manager tab for active webview");
+            return;
+        };
+        // Refresh mirrored URL before switching so the target gets the current page.
+        self.sync_active_servo_engine_state();
+        match self.engine_manager.borrow_mut().cycle_engine(tab) {
+            Ok(result) => self.apply_switch_result(&webview, result),
+            Err(error) => {
+                *self.engine_status.borrow_mut() = Some(error.to_string());
+                self.set_needs_update();
+            },
+        }
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    fn handle_switch_engine(&self, kind: EngineKind) {
+        let Some(webview) = self.active_webview() else {
+            return;
+        };
+        let Some(tab) = self.webview_tabs.borrow().get(&webview.id()).copied() else {
+            warn!("No engine-manager tab for active webview");
+            return;
+        };
+        self.sync_active_servo_engine_state();
+        match self.engine_manager.borrow_mut().switch_engine(tab, kind) {
+            Ok(result) => self.apply_switch_result(&webview, result),
+            Err(error) => {
+                *self.engine_status.borrow_mut() = Some(error.to_string());
+                self.set_needs_update();
+            },
+        }
+    }
+
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    fn apply_switch_result(&self, webview: &WebView, result: SwitchResult) {
+        if result.to == EngineKind::Servo {
+            if let Some(url) = result.url.as_deref()
+                && let Ok(parsed) = Url::parse(url)
+            {
+                webview.load(parsed);
+            }
+            webview.show();
+        } else {
+            // Fallback/placeholder engines do not paint through Servo; hide the surface.
+            webview.hide();
+        }
+
+        let status = if result.placeholder {
+            format!(
+                "Engine: {} (stub) — adapter not registered for this tab; click badge to return to Servo",
+                result.to
+            )
+        } else if result.to == EngineKind::ArkWeb {
+            format!(
+                "Engine: ArkWeb — logical adapter active; live Web is Harmony HAP-only (desktop stub)"
+            )
+        } else if result.from == result.to {
+            format!("Engine: {}", result.to)
+        } else {
+            format!("Switched engine {} → {}", result.from, result.to)
+        };
+        *self.engine_status.borrow_mut() = Some(status);
+        self.set_needs_update();
+        self.set_needs_repaint();
     }
 }
 

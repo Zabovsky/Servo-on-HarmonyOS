@@ -1,0 +1,16 @@
+[package]
+name = "engine-api"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+rust-version.workspace = true
+repository.workspace = true
+description = "Shared traits and types for multi-engine browser tabs."
+
+[dependencies]
+log = { workspace = true }
+
+[lints]
+workspace = true

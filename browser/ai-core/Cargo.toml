@@ -1,0 +1,23 @@
+[package]
+name = "ai-core"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+rust-version.workspace = true
+repository.workspace = true
+description = "Optional local AI for the browser: Ollama / LM Studio backends, lazy init."
+
+[dependencies]
+browser-storage = { path = "../browser-storage" }
+log = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[
+  {
+    "name": "hos",
+    "type": "HarmonyOS",
+    "material": {
+      "certpath": "hos_matepad_REPLACE.cer",
+      "storePassword": "REPLACE_ENCRYPTED_HEX",
+      "keyAlias": "debugKey",
+      "keyPassword": "REPLACE_ENCRYPTED_HEX",
+      "profile": "hos_matepad_REPLACE.p7b",
+      "signAlg": "SHA256withECDSA",
+      "storeFile": "hos_matepad_REPLACE.p12"
+    }
+  }
+]

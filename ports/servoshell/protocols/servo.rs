@@ -54,7 +54,7 @@ impl ProtocolHandler for ServoProtocolHandler {
                 request,
                 done_chan,
                 context,
-                "/newtab.html",
+                "/nighttab/index.html",
             ),
 
             "preferences" => ResourceProtocolHandler::response_for_path(

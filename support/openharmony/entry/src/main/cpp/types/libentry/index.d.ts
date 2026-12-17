@@ -13,3 +13,8 @@ export const registerPromptToastCallback: (callback: (msg: string) => void) => v
 export const focusWindow:(windowId: number) => void;
 export const closeWindow:(windowId: number) => void;
 export const initServo:(options: InitOpts) => void;
+export const onBackground: () => void;
+/** Harmony chrome engine kind: "Servo" | "ArkWeb". */
+export const notifyEngineKind: (kind: string) => void;
+/** Product profile paths under filesDir (AI models + translation packs). */
+export const notifyProductPaths: (productRoot: string, aiModels: string, translationPacks: string) => void;

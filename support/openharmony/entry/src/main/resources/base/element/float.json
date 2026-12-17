@@ -1,0 +1,40 @@
+{
+  "float": [
+    {
+      "name": "chrome_tab_strip_height",
+      "value": "48vp"
+    },
+    {
+      "name": "chrome_toolbar_height",
+      "value": "56vp"
+    },
+    {
+      "name": "chrome_tab_width",
+      "value": "240vp"
+    },
+    {
+      "name": "chrome_tab_height",
+      "value": "40vp"
+    },
+    {
+      "name": "chrome_nav_button",
+      "value": "44vp"
+    },
+    {
+      "name": "chrome_omnibox_height",
+      "value": "44vp"
+    },
+    {
+      "name": "chrome_pad_h",
+      "value": "20vp"
+    },
+    {
+      "name": "chrome_pad_v",
+      "value": "8vp"
+    },
+    {
+      "name": "chrome_touch_min",
+      "value": "44vp"
+    }
+  ]
+}

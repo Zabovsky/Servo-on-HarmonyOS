@@ -181,6 +181,12 @@ pub(crate) enum UserInterfaceCommand {
     NewWebView,
     CloseWebView(WebViewId),
     NewWindow(TopLevelWebViewCreationRequest),
+    /// Cycle the active tab to the next manual engine candidate (Servo ↔ ArkWeb).
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    CycleEngine,
+    /// Switch the active tab to a specific engine kind.
+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+    SwitchEngine(engine_api::EngineKind),
 }
 
 pub(crate) struct RunningAppState {

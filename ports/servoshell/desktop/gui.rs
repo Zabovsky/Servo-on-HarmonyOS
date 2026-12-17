@@ -25,8 +25,7 @@ use dpi::PhysicalSize;
 use egui::text::{CCursor, CCursorRange};
 use egui::text_edit::TextEditState;
 use egui::{
-    Button, FontDefinitions, Id, Key, Label, LayerId, Modifiers, Order, PaintCallback, Panel, Role,
-    Vec2, WidgetInfo,
+    Button, FontDefinitions, Id, Key, Label, LayerId, Modifiers, Order, PaintCallback, Panel,
 };
 #[cfg(any(
     target_os = "windows",
@@ -45,7 +44,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
     target_os = "macos"
 ))]
 use log::info;
-use log::warn;
 use servo::{
     DeviceIndependentPixel, DevicePixel, EmbedderControlId, Image, LoadStatus,
     OffscreenRenderingContext, PixelFormat, RenderingContext, TooltipControl, WebView, WebViewId,
@@ -55,11 +53,13 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
 use winit::window::Window;
 
+use engine_api::EngineKind;
+
 use crate::desktop::event_loop::AppEvent;
 use crate::desktop::headed_window::{self, TOOLTIP_DELAY};
 use crate::desktop::webview_widget::WebViewWidget;
 use crate::running_app_state::{RunningAppState, UserInterfaceCommand};
-use crate::window::{ServoShellWindow, TopLevelWebViewCreationRequest};
+use crate::window::ServoShellWindow;
 
 pub struct ActiveTooltip {
     id: EmbedderControlId,
@@ -113,6 +113,9 @@ pub struct Gui {
     /// focus, so that application focus can be re-set to the [`WebViewWidget`] once the application
     /// regains system focus.
     webview_widget_focused: bool,
+
+    /// Client settings window (local AI and related product prefs).
+    settings: crate::desktop::settings_ui::SettingsUiState,
 }
 
 fn truncate_with_ellipsis(input: &str, max_length: usize) -> String {
@@ -123,6 +126,76 @@ fn truncate_with_ellipsis(input: &str, max_length: usize) -> String {
         input.to_string()
     }
 }
+
+/// nightTab-inspired chrome palette — neutral dark surface + accent blue.
+#[derive(Clone, Copy)]
+pub(crate) struct BrowserPalette {
+    pub(crate) tab_strip: egui::Color32,
+    pub(crate) toolbar: egui::Color32,
+    pub(crate) omnibox: egui::Color32,
+    pub(crate) text: egui::Color32,
+    pub(crate) tab_text: egui::Color32,
+    pub(crate) icon: egui::Color32,
+    pub(crate) tab_hover: egui::Color32,
+    pub(crate) icon_hover: egui::Color32,
+    pub(crate) accent: egui::Color32,
+}
+
+impl BrowserPalette {
+    pub(crate) fn nighttab() -> Self {
+        Self {
+            // Matches servo:newtab --bg
+            tab_strip: egui::Color32::from_rgb(0x1E, 0x21, 0x28),
+            // Matches servo:newtab --surface
+            toolbar: egui::Color32::from_rgb(0x2A, 0x2E, 0x38),
+            omnibox: egui::Color32::from_rgb(0x2A, 0x2E, 0x38),
+            text: egui::Color32::from_rgb(0xF0, 0xF2, 0xF5),
+            tab_text: egui::Color32::from_rgb(0x8B, 0x92, 0x9E),
+            icon: egui::Color32::from_rgb(0xC3, 0xC8, 0xD0),
+            tab_hover: egui::Color32::from_rgb(0x32, 0x37, 0x43),
+            icon_hover: egui::Color32::from_rgb(0x32, 0x37, 0x43),
+            accent: egui::Color32::from_rgb(0x1A, 0x8C, 0xFF),
+        }
+    }
+}
+
+fn apply_browser_theme(ctx: &egui::Context) {
+    let palette = BrowserPalette::nighttab();
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        ctx.style_mut_of(theme, |style| {
+            style.visuals.selection.bg_fill = egui::Color32::from_rgb(0x32, 0x37, 0x43);
+            style.visuals.selection.stroke.color = palette.text;
+            style.visuals.hyperlink_color = palette.accent;
+            style.visuals.weak_text_color = Some(palette.icon);
+            style.visuals.text_edit_bg_color = Some(palette.omnibox);
+            style.visuals.extreme_bg_color = palette.omnibox;
+            style.visuals.window_fill = palette.toolbar;
+            style.visuals.panel_fill = palette.toolbar;
+            // Compact square chrome to match the startpage tiles.
+            style.visuals.window_corner_radius = egui::CornerRadius::same(0);
+            style.visuals.menu_corner_radius = egui::CornerRadius::same(0);
+            style.visuals.widgets.noninteractive.fg_stroke.color = palette.icon;
+            style.visuals.widgets.inactive.fg_stroke.color = palette.icon;
+            style.visuals.widgets.hovered.fg_stroke.color = palette.text;
+            style.visuals.widgets.active.fg_stroke.color = palette.text;
+            style.visuals.widgets.inactive.bg_stroke.width = 0.0;
+            style.visuals.widgets.hovered.bg_stroke.width = 0.0;
+            style.visuals.widgets.active.bg_stroke.width = 0.0;
+            style.visuals.widgets.hovered.weak_bg_fill = palette.icon_hover;
+            style.visuals.widgets.active.weak_bg_fill = palette.icon_hover;
+            style.visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(0);
+            style.visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(0);
+            style.visuals.widgets.active.corner_radius = egui::CornerRadius::same(0);
+            style.visuals.widgets.hovered.expansion = 0.0;
+            style.visuals.widgets.active.expansion = 0.0;
+        });
+    }
+}
+
+const TAB_MIN_WIDTH: f32 = 72.0;
+const TAB_MAX_WIDTH: f32 = 180.0;
+const TAB_HEIGHT: f32 = 28.0;
+const TOOLBAR_HEIGHT: f32 = 30.0;
 
 #[cfg(any(
     target_os = "windows",
@@ -154,8 +227,8 @@ fn load_cjk_fonts(font_candidates: &[(&str, &str)]) -> FontDefinitions {
         }
     }
 
-    if !loaded_font_names.is_empty() &&
-        let Some(proportional) = fonts.families.get_mut(&FontFamily::Proportional)
+    if !loaded_font_names.is_empty()
+        && let Some(proportional) = fonts.families.get_mut(&FontFamily::Proportional)
     {
         proportional.append(&mut loaded_font_names);
     }
@@ -267,14 +340,15 @@ impl Gui {
             // shortcuts as they don't work well with servoshell's `device-pixel-ratio` CLI argument.
             options.zoom_with_keyboard = false;
 
-            // On platforms where winit fails to obtain a system theme, fall back to a light theme
-            // since it is the more common default.
-            options.fallback_theme = egui::Theme::Light;
+            // nightTab chrome stays dark and keyboard-centered.
+            options.fallback_theme = egui::Theme::Dark;
 
             options.zoom_factor = device_pixel_override.map_or(1.0, |device_pixel_override| {
                 device_pixel_override / winit_window.scale_factor() as f32
             });
         });
+        context.egui_ctx.set_theme(egui::ThemePreference::Dark);
+        apply_browser_theme(&context.egui_ctx);
 
         Self {
             rendering_context,
@@ -291,6 +365,7 @@ impl Gui {
             sent_webview_accesskit_trees: Default::default(),
             pending_accesskit_updates: vec![],
             webview_widget_focused: false,
+            settings: crate::desktop::settings_ui::SettingsUiState::load_or_default(),
         }
     }
 
@@ -326,101 +401,96 @@ impl Gui {
         position.y < self.toolbar_height.get()
     }
 
-    /// Create a frameless button with square sizing, as used in the toolbar.
-    fn toolbar_button(text: &str) -> egui::Button<'_> {
-        egui::Button::new(text)
-            .frame(false)
-            .min_size(Vec2 { x: 20.0, y: 20.0 })
-    }
-
-    /// Draws a browser tab, checking for clicks and queues appropriate [`UserInterfaceCommand`]s.
-    /// Using a custom widget here would've been nice, but it doesn't seem as though egui
-    /// supports that, so we arrange multiple Widgets in a way that they look connected.
+    /// Draws a nightTab-styled tab: text only, square, no favicon, no close button.
     fn browser_tab(
         ui: &mut egui::Ui,
         window: &ServoShellWindow,
         webview: WebView,
-        favicon_texture: Option<egui::load::SizedTexture>,
+        width: f32,
     ) {
         let label = match (webview.page_title(), webview.url()) {
+            (Some(title), _)
+                if !title.is_empty() && title != "New Tab" && title != "Bento" && title != "nightTab" =>
+            {
+                title
+            },
+            (_, Some(url))
+                if url.as_str().starts_with("servo:newtab") ||
+                    url.as_str().contains("nighttab/index.html") =>
+            {
+                "New Tab".into()
+            },
             (Some(title), _) if !title.is_empty() => title,
             (_, Some(url)) => url.to_string(),
             _ => "New Tab".into(),
         };
 
-        let inactive_bg_color = ui.visuals().window_fill;
-        let active_bg_color = ui.visuals().widgets.active.weak_bg_fill;
+        let palette = BrowserPalette::nighttab();
         let active = window.active_webview().map(|webview| webview.id()) == Some(webview.id());
+        let text_color = if active {
+            palette.text
+        } else {
+            palette.tab_text
+        };
 
-        // Setup a tab frame that will contain the favicon, title and close button
-        let mut tab_frame = egui::Frame::NONE.corner_radius(4).begin(ui);
+        let mut tab_frame = egui::Frame::NONE
+            .corner_radius(egui::CornerRadius::same(0))
+            .inner_margin(egui::Margin::symmetric(14, 4))
+            .begin(ui);
+        let content_width = (width - 28.0).max(32.0);
+        tab_frame.content_ui.set_width(content_width);
+        tab_frame.content_ui.set_min_height(TAB_HEIGHT - 8.0);
         {
-            tab_frame.content_ui.add_space(5.0);
-
             let visuals = tab_frame.content_ui.visuals_mut();
-            // Remove the stroke so we don't see the border between the close button and the label
             visuals.widgets.active.bg_stroke.width = 0.0;
             visuals.widgets.hovered.bg_stroke.width = 0.0;
-            // Now we make sure the fill color is always the same, irrespective of state, that way
-            // we can make sure that both the label and close button have the same background color
-            visuals.widgets.noninteractive.weak_bg_fill = inactive_bg_color;
-            visuals.widgets.inactive.weak_bg_fill = inactive_bg_color;
-            visuals.widgets.hovered.weak_bg_fill = active_bg_color;
-            visuals.widgets.active.weak_bg_fill = active_bg_color;
-            visuals.selection.bg_fill = active_bg_color;
-            visuals.selection.stroke.color = visuals.widgets.active.fg_stroke.color;
-            visuals.widgets.hovered.fg_stroke.color = visuals.widgets.active.fg_stroke.color;
-
-            // Expansion would also show that they are 2 separate widgets
+            visuals.widgets.inactive.weak_bg_fill = egui::Color32::TRANSPARENT;
+            visuals.widgets.hovered.weak_bg_fill = palette.icon_hover;
+            visuals.widgets.active.weak_bg_fill = palette.icon_hover;
+            visuals.selection.bg_fill = egui::Color32::TRANSPARENT;
+            visuals.selection.stroke.color = text_color;
             visuals.widgets.active.expansion = 0.0;
             visuals.widgets.hovered.expansion = 0.0;
+        }
 
-            if let Some(favicon) = favicon_texture {
-                tab_frame.content_ui.add(
-                    egui::Image::from_texture(favicon)
-                        .fit_to_exact_size(egui::vec2(16.0, 16.0))
-                        .bg_fill(egui::Color32::TRANSPARENT),
-                );
-            }
-
-            let tab = tab_frame
-                .content_ui
-                // No frame: its interact rect is taller than the tab, so only the tab frame is filled.
-                .add(Button::selectable(active, truncate_with_ellipsis(&label, 20)).frame(false))
-                .on_hover_ui(|ui| {
-                    ui.label(&label);
-                });
-
-            let close_button = tab_frame
-                .content_ui
-                .add(egui::Button::new("X").fill(egui::Color32::TRANSPARENT));
-            close_button.widget_info(|| {
-                let mut info = WidgetInfo::new(Role::Button);
-                info.label = Some("Close".into());
-                info
+        let max_chars = ((content_width / 7.5).floor() as usize).clamp(1, 24);
+        let tab = tab_frame
+            .content_ui
+            .add_sized(
+                egui::vec2(content_width, 18.0),
+                Button::selectable(
+                    active,
+                    egui::RichText::new(truncate_with_ellipsis(&label, max_chars))
+                        .size(12.0)
+                        .color(text_color),
+                )
+                .frame(false),
+            )
+            .on_hover_ui(|ui| {
+                ui.label(&label);
             });
-            if close_button.clicked() || close_button.middle_clicked() || tab.middle_clicked() {
-                window
-                    .queue_user_interface_command(UserInterfaceCommand::CloseWebView(webview.id()));
-            } else if !active && tab.clicked() {
-                window.activate_webview(webview.id());
-            }
+
+        if tab.middle_clicked() {
+            window.queue_user_interface_command(UserInterfaceCommand::CloseWebView(webview.id()));
+        } else if !active && tab.clicked() {
+            window.activate_webview(webview.id());
         }
 
         let response = tab_frame.allocate_space(ui);
-        let fill_color = if active || response.hovered() {
-            active_bg_color
+        tab_frame.frame.fill = if active {
+            palette.toolbar
+        } else if tab.hovered() || response.hovered() {
+            palette.tab_hover
         } else {
-            inactive_bg_color
+            egui::Color32::TRANSPARENT
         };
-        tab_frame.frame.fill = fill_color;
         tab_frame.end(ui);
     }
 
     /// Update the user interface, but do not paint the updated state.
     pub(crate) fn update(
         &mut self,
-        state: &RunningAppState,
+        _state: &RunningAppState,
         window: &ServoShellWindow,
         headed_window: &headed_window::HeadedWindow,
     ) {
@@ -434,6 +504,9 @@ impl Gui {
             location,
             location_dirty,
             favicon_textures,
+            settings,
+            status_text,
+            tooltip,
             ..
         } = self;
 
@@ -445,192 +518,179 @@ impl Gui {
             // when not displaying the URL bar: https://github.com/servo/servo/issues/32443
             // Show toolbar unless fullscreen is from document (web API)
             if !headed_window.is_fullscreen_from_document() {
-                let frame = egui::Frame::default()
-                    .fill(ctx.style().visuals.window_fill)
-                    .inner_margin(4.0);
-                Panel::top("toolbar").frame(frame).show(ctx, |ui| {
-                    ui.allocate_ui_with_layout(
-                        ui.available_size(),
-                        egui::Layout::left_to_right(egui::Align::Center),
-                        |ui| {
-                            let back_button =
-                                ui.add_enabled(self.can_go_back, Gui::toolbar_button("⏴"));
-                            back_button.widget_info(|| {
-                                let mut info = WidgetInfo::new(Role::Button);
-                                info.label = Some("Back".into());
-                                info
-                            });
-                            if back_button.clicked() {
-                                *location_dirty = false;
-                                window.queue_user_interface_command(UserInterfaceCommand::Back);
-                            }
+                let palette = BrowserPalette::nighttab();
 
-                            let forward_button =
-                                ui.add_enabled(self.can_go_forward, Gui::toolbar_button("⏵"));
-                            forward_button.widget_info(|| {
-                                let mut info = WidgetInfo::new(Role::Button);
-                                info.label = Some("Forward".into());
-                                info
-                            });
-                            if forward_button.clicked() {
-                                *location_dirty = false;
-                                window.queue_user_interface_command(UserInterfaceCommand::Forward);
-                            }
-
-                            match self.load_status {
-                                LoadStatus::Started | LoadStatus::HeadParsed => {
-                                    let stop_button = ui.add(Gui::toolbar_button("X"));
-                                    stop_button.widget_info(|| {
-                                        let mut info = WidgetInfo::new(Role::Button);
-                                        info.label = Some("Stop".into());
-                                        info
-                                    });
-                                    if stop_button.clicked() {
-                                        warn!("Do not support stop yet.");
+                // nightTab tab strip: no new-tab button (Ctrl+T / double-click).
+                let tab_strip = egui::Frame::NONE.fill(palette.tab_strip);
+                Panel::top("tabs")
+                    .exact_height(TAB_HEIGHT)
+                    .frame(tab_strip)
+                    .show_separator_line(false)
+                    .show(ctx, |ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        ui.spacing_mut().button_padding = egui::vec2(0.0, 0.0);
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            let webviews = window.webviews();
+                            let count = webviews.len().max(1) as f32;
+                            // Leave a clickable gutter for new-tab (chrome hides the + button).
+                            let gutter = 48.0;
+                            let viewport_width = (ui.available_width() - gutter).max(TAB_MIN_WIDTH);
+                            let tab_width =
+                                (viewport_width / count).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH);
+                            egui::ScrollArea::horizontal()
+                                .scroll_bar_visibility(
+                                    egui::scroll_area::ScrollBarVisibility::AlwaysHidden,
+                                )
+                                .max_width(viewport_width)
+                                .show(ui, |ui| {
+                                    for (_id, webview) in window.webviews() {
+                                        Self::browser_tab(ui, window, webview, tab_width);
                                     }
-                                },
-                                LoadStatus::Complete | LoadStatus::Stopped => {
-                                    let reload_button = ui.add(Gui::toolbar_button("↻"));
-                                    reload_button.widget_info(|| {
-                                        let mut info = WidgetInfo::new(Role::Button);
-                                        info.label = Some("Reload".into());
-                                        info
-                                    });
-                                    if reload_button.clicked() {
-                                        *location_dirty = false;
-                                        window.queue_user_interface_command(
-                                            UserInterfaceCommand::Reload,
-                                        );
-                                    }
-                                },
-                            }
-                            ui.add_space(2.0);
-
-                            ui.allocate_ui_with_layout(
-                                ui.available_size(),
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    let mut experimental_preferences_enabled =
-                                        state.experimental_preferences_enabled();
-                                    let prefs_toggle = ui
-                                        .toggle_value(&mut experimental_preferences_enabled, "☢")
-                                        .on_hover_text("Enable experimental prefs");
-                                    prefs_toggle.widget_info(|| {
-                                        let mut info = WidgetInfo::new(Role::Button);
-                                        info.label = Some("Enable experimental preferences".into());
-                                        info.selected = Some(experimental_preferences_enabled);
-                                        info
-                                    });
-                                    if prefs_toggle.clicked() {
-                                        state.set_experimental_preferences_enabled(
-                                            experimental_preferences_enabled,
-                                        );
-                                        *location_dirty = false;
-                                        window.queue_user_interface_command(
-                                            UserInterfaceCommand::ReloadAll,
-                                        );
-                                    }
-
-                                    let location_id = egui::Id::unique("location_input");
-                                    let location_field = ui.add_sized(
-                                        ui.available_size(),
-                                        egui::TextEdit::singleline(location)
-                                            .id(location_id)
-                                            .hint_text("Search or enter address"),
-                                    );
-
-                                    if location_field.changed() {
-                                        *location_dirty = true;
-                                    }
-                                    // Handle adddress bar shortcut.
-                                    if ui.input(|i| {
-                                        if cfg!(target_os = "macos") {
-                                            i.clone().consume_key(Modifiers::COMMAND, Key::L)
-                                        } else {
-                                            i.clone().consume_key(Modifiers::COMMAND, Key::L) ||
-                                                i.clone().consume_key(Modifiers::ALT, Key::D)
-                                        }
-                                    }) {
-                                        // The focus request immediately makes gained_focus return true.
-                                        location_field.request_focus();
-                                    }
-                                    // Select address bar text when it's focused (click or shortcut).
-                                    if location_field.gained_focus() &&
-                                        let Some(mut state) =
-                                            TextEditState::load(ui.ctx(), location_id)
-                                    {
-                                        // Select the whole input.
-                                        state.cursor.set_char_range(Some(CCursorRange::two(
-                                            CCursor::new(0),
-                                            CCursor::new(location.len()),
-                                        )));
-                                        state.store(ui.ctx(), location_id);
-                                    }
-                                    // Navigate to address when enter is pressed in the address bar.
-                                    if location_field.lost_focus() &&
-                                        ui.input(|i| i.clone().key_pressed(Key::Enter))
-                                    {
-                                        window.queue_user_interface_command(
-                                            UserInterfaceCommand::Go(location.clone()),
-                                        );
-                                    }
-                                },
+                                });
+                            let (_rect, gutter_response) = ui.allocate_exact_size(
+                                egui::vec2(ui.available_width().max(gutter), TAB_HEIGHT),
+                                egui::Sense::click(),
                             );
-                        },
-                    );
-                });
+                            // Double-click empty gutter → new tab (Ctrl+T also works).
+                            if gutter_response.double_clicked() {
+                                window.queue_user_interface_command(
+                                    UserInterfaceCommand::NewWebView,
+                                );
+                            }
+                        });
+                    });
 
-                // A simple Tab header strip
-                let outer = Panel::top("tabs").show(ctx, |ui| {
-                    // Add scroll for overflowing tabs
-                    egui::ScrollArea::horizontal()
-                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-                        .show(ui, |ui| {
-                            ui.allocate_ui_with_layout(
-                                ui.available_size(),
-                                egui::Layout::left_to_right(egui::Align::Center),
-                                |ui| {
-                                    for (id, webview) in window.webviews().into_iter() {
-                                        let favicon = favicon_textures
-                                            .get(&id)
-                                            .map(|(_, favicon)| favicon)
-                                            .copied();
-                                        Self::browser_tab(ui, window, webview, favicon);
-                                    }
+                // nightTab toolbar: engine badge + URL field.
+                let toolbar = egui::Frame::NONE
+                    .fill(palette.toolbar)
+                    .inner_margin(egui::Margin::symmetric(10, 0));
+                let toolbar_panel = Panel::top("toolbar")
+                    .exact_height(TOOLBAR_HEIGHT)
+                    .frame(toolbar)
+                    .show_separator_line(false)
+                    .show(ctx, |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            let engine_kind = window
+                                .active_engine_kind()
+                                .unwrap_or(EngineKind::Servo);
+                            let engine_label = if window.active_engine_uses_servo_surface() {
+                                engine_kind.as_str().to_owned()
+                            } else {
+                                format!("{}*", engine_kind.as_str())
+                            };
+                            let engine_button = ui
+                                .add(
+                                    Button::new(
+                                        egui::RichText::new(engine_label)
+                                            .size(11.0)
+                                            .color(palette.text),
+                                    )
+                                    .fill(palette.omnibox)
+                                    .corner_radius(0.0)
+                                    .min_size(egui::vec2(64.0, TOOLBAR_HEIGHT - 8.0)),
+                                )
+                                .on_hover_text(
+                                    "Click to switch engine for this tab (Servo ↔ ArkWeb)",
+                                );
+                            if engine_button.clicked() {
+                                window.queue_user_interface_command(
+                                    UserInterfaceCommand::CycleEngine,
+                                );
+                            }
 
-                                    let new_tab_button = ui.add(Gui::toolbar_button("+"));
-                                    new_tab_button.widget_info(|| {
-                                        let mut info = WidgetInfo::new(Role::Button);
-                                        info.label = Some("New tab".into());
-                                        info
-                                    });
-                                    if new_tab_button.clicked() {
-                                        window.queue_user_interface_command(
-                                            UserInterfaceCommand::NewWebView,
-                                        );
-                                    }
-
-                                    let new_window_button = ui.add(Gui::toolbar_button("⊞"));
-                                    new_window_button.widget_info(|| {
-                                        let mut info = WidgetInfo::new(Role::Button);
-                                        info.label = Some("New window".into());
-                                        info
-                                    });
-                                    if new_window_button.clicked() {
-                                        let url = Url::parse("servo:newtab")
-                                            .expect("'servo:newtab' should be valid");
-                                        window.queue_user_interface_command(
-                                            UserInterfaceCommand::NewWindow(
-                                                TopLevelWebViewCreationRequest::WithUrl(url),
-                                            ),
-                                        );
-                                    }
-                                },
+                            let location_id = egui::Id::unique("location_input");
+                            let on_newtab = (location.starts_with("servo:newtab") ||
+                                location.contains("nighttab/index.html")) &&
+                                !*location_dirty;
+                            let hint = if on_newtab {
+                                "Find bookmarks or search"
+                            } else {
+                                "Search or enter address"
+                            };
+                            // Show blank field on the startpage so the hint matches nightTab.
+                            let mut display = if on_newtab {
+                                String::new()
+                            } else {
+                                location.clone()
+                            };
+                            const SETTINGS_BTN_WIDTH: f32 = 32.0;
+                            let location_width =
+                                (ui.available_width() - SETTINGS_BTN_WIDTH - 8.0).max(80.0);
+                            let location_field = ui.add_sized(
+                                egui::vec2(location_width, TOOLBAR_HEIGHT - 4.0),
+                                egui::TextEdit::singleline(&mut display)
+                                    .id(location_id)
+                                    .hint_text(
+                                        egui::RichText::new(hint).color(palette.tab_text),
+                                    )
+                                    .text_color(palette.text)
+                                    .frame(
+                                        egui::Frame::NONE
+                                            .fill(palette.omnibox)
+                                            .stroke(egui::Stroke::NONE)
+                                            .corner_radius(0.0)
+                                            .inner_margin(egui::Margin::symmetric(4, 4)),
+                                    )
+                                    .desired_width(location_width),
                             );
-                        })
-                });
+                            let select_len = display.len();
+                            if location_field.changed() {
+                                *location = display;
+                                *location_dirty = true;
+                            }
 
-                *toolbar_height = Length::new(outer.response.rect.max.y);
+                            let settings_button = ui
+                                .add(
+                                    Button::new(
+                                        egui::RichText::new("⚙")
+                                            .size(16.0)
+                                            .color(palette.icon),
+                                    )
+                                    .fill(egui::Color32::TRANSPARENT)
+                                    .corner_radius(0.0)
+                                    .min_size(egui::vec2(SETTINGS_BTN_WIDTH, TOOLBAR_HEIGHT - 8.0)),
+                                )
+                                .on_hover_text("Settings");
+                            if settings_button.clicked() {
+                                settings.open = !settings.open;
+                            }
+
+                            if ui.input(|i| {
+                                if cfg!(target_os = "macos") {
+                                    i.clone().consume_key(Modifiers::COMMAND, Key::L)
+                                } else {
+                                    i.clone().consume_key(Modifiers::COMMAND, Key::L)
+                                        || i.clone().consume_key(Modifiers::ALT, Key::D)
+                                }
+                            }) {
+                                location_field.request_focus();
+                            }
+                            if location_field.gained_focus()
+                                && let Some(mut state) = TextEditState::load(ui.ctx(), location_id)
+                            {
+                                let end = if select_len == 0 {
+                                    location.len()
+                                } else {
+                                    select_len
+                                };
+                                state.cursor.set_char_range(Some(CCursorRange::two(
+                                    CCursor::new(0),
+                                    CCursor::new(end),
+                                )));
+                                state.store(ui.ctx(), location_id);
+                            }
+                            if location_field.lost_focus()
+                                && ui.input(|i| i.clone().key_pressed(Key::Enter))
+                            {
+                                window.queue_user_interface_command(UserInterfaceCommand::Go(
+                                    location.clone(),
+                                ));
+                            }
+                        });
+                    });
+
+                *toolbar_height = Length::new(toolbar_panel.response.rect.max.y);
             } else {
                 *toolbar_height = Length::default();
             }
@@ -639,6 +699,8 @@ impl Gui {
             // the size of its RenderingContext.
             let webview_rect = ctx.available_rect_before_wrap();
             headed_window.for_each_active_dialog(window, |dialog| dialog.update(ctx, webview_rect));
+
+            let paint_servo_surface = window.active_engine_uses_servo_surface();
 
             // Some other widget may have claimed focus on this tick, so detect if the currently
             // focused egui widget is still a WebView.
@@ -660,7 +722,8 @@ impl Gui {
             let active_webview = window.active_webview();
             for (_, webview) in window.webviews() {
                 let webview_active = active_webview.as_ref() == Some(&webview);
-                let webview_contains_focus = webview_active && self.webview_widget_focused;
+                let webview_contains_focus =
+                    webview_active && self.webview_widget_focused && paint_servo_surface;
 
                 // AccessKit will panic if we try to focus a graft node whose grafted tree hasn't
                 // been sent yet, so we need to keep track of whether a TreeUpdate containing the
@@ -669,7 +732,8 @@ impl Gui {
                 let tree_id_sent = webview
                     .accesskit_tree_id()
                     .is_none_or(|tree_id| self.sent_webview_accesskit_trees.contains(&tree_id));
-                let can_take_focus = webview_active && webview.focused() && tree_id_sent;
+                let can_take_focus =
+                    webview_active && webview.focused() && tree_id_sent && paint_servo_surface;
                 let panel = WebViewWidget::new(
                     webview.clone(),
                     scale_factor,
@@ -686,8 +750,8 @@ impl Gui {
             }
 
             let size = Size2D::new(webview_rect.width(), webview_rect.height()) * scale_factor;
-            if let Some(webview) = window.active_webview() &&
-                size != webview.size()
+            if let Some(webview) = window.active_webview()
+                && size != webview.size()
             {
                 // `rect` is sized to just the WebView viewport, which is required by
                 // `OffscreenRenderingContext` See:
@@ -695,18 +759,71 @@ impl Gui {
                 webview.resize(PhysicalSize::new(size.width as u32, size.height as u32))
             }
 
-            if let Some(status_text) = &self.status_text {
+            if !paint_servo_surface {
+                let placeholder_palette = BrowserPalette::nighttab();
+                let kind = window
+                    .active_engine_kind()
+                    .unwrap_or(EngineKind::ArkWeb);
+                let message = window.active_engine_placeholder_message().unwrap_or_else(|| {
+                    format!(
+                        "{kind} is selected for this tab. The live system Web surface runs in the HarmonyOS HAP; desktop shows this stub only."
+                    )
+                });
+                egui::Area::new(Id::unique("engine_placeholder"))
+                    .order(Order::Middle)
+                    .fixed_pos(webview_rect.min)
+                    .show(ctx, |ui| {
+                        ui.set_min_size(webview_rect.size());
+                        egui::Frame::NONE
+                            .fill(placeholder_palette.tab_strip)
+                            .show(ui, |ui| {
+                                ui.set_min_size(webview_rect.size());
+                                ui.vertical_centered(|ui| {
+                                    ui.add_space(webview_rect.height() * 0.28);
+                                    ui.label(
+                                        egui::RichText::new(format!("Engine: {kind}"))
+                                            .size(22.0)
+                                            .color(placeholder_palette.text),
+                                    );
+                                    ui.add_space(12.0);
+                                    ui.label(
+                                        egui::RichText::new(message)
+                                            .size(14.0)
+                                            .color(placeholder_palette.tab_text),
+                                    );
+                                    ui.add_space(18.0);
+                                    if ui
+                                        .add(
+                                            Button::new(
+                                                egui::RichText::new("Switch back to Servo")
+                                                    .color(placeholder_palette.text),
+                                            )
+                                            .fill(placeholder_palette.accent)
+                                            .corner_radius(0.0),
+                                        )
+                                        .clicked()
+                                    {
+                                        window.queue_user_interface_command(
+                                            UserInterfaceCommand::SwitchEngine(EngineKind::Servo),
+                                        );
+                                    }
+                                });
+                            });
+                    });
+            }
+
+            if let Some(status_text) = status_text.as_ref() {
                 egui::Tooltip::always_open(
                     ctx.clone(),
                     LayerId::new(Order::Tooltip, Id::unique("tooltip")),
                     Id::unique("tooltip layer"),
-                    webview_rect.right_bottom(),
+                    webview_rect.left_bottom() + egui::vec2(8.0, -4.0),
                 )
                 .show(|ui| ui.add(Label::new(status_text.clone()).extend()));
             }
 
-            if let Some(tooltip) = &self.tooltip &&
-                tooltip.shown_at.elapsed() >= TOOLTIP_DELAY
+            if let Some(tooltip) = tooltip.as_ref()
+                && tooltip.shown_at.elapsed() >= TOOLTIP_DELAY
             {
                 egui::Tooltip::always_open(
                     ctx.clone(),
@@ -718,21 +835,25 @@ impl Gui {
                 .show(|ui| ui.add(Label::new(tooltip.text.clone()).extend()));
             }
 
-            window.repaint_webviews();
+            if paint_servo_surface {
+                window.repaint_webviews();
 
-            if let Some(render_to_parent) = rendering_context.render_to_parent_callback() {
-                ctx.layer_painter(LayerId::background()).add(PaintCallback {
-                    rect: webview_rect,
-                    callback: Arc::new(CallbackFn::new(move |info, painter| {
-                        let clip = info.viewport_in_pixels();
-                        let rect_in_parent = Rect::new(
-                            Point2D::new(clip.left_px, clip.from_bottom_px),
-                            Size2D::new(clip.width_px, clip.height_px),
-                        );
-                        render_to_parent(painter.gl(), rect_in_parent)
-                    })),
-                });
+                if let Some(render_to_parent) = rendering_context.render_to_parent_callback() {
+                    ctx.layer_painter(LayerId::background()).add(PaintCallback {
+                        rect: webview_rect,
+                        callback: Arc::new(CallbackFn::new(move |info, painter| {
+                            let clip = info.viewport_in_pixels();
+                            let rect_in_parent = Rect::new(
+                                Point2D::new(clip.left_px, clip.from_bottom_px),
+                                Size2D::new(clip.width_px, clip.height_px),
+                            );
+                            render_to_parent(painter.gl(), rect_in_parent)
+                        })),
+                    });
+                }
             }
+
+            crate::desktop::settings_ui::show_settings_window(ctx, settings);
         });
 
         // If any egui widget requested a repaint, also request a repaint for our
@@ -812,9 +933,12 @@ impl Gui {
     }
 
     fn update_status_text(&mut self, window: &ServoShellWindow) -> bool {
-        let state_status = window
-            .active_webview()
-            .and_then(|webview| webview.status_text());
+        let engine_status = window.take_engine_status();
+        let state_status = engine_status.or_else(|| {
+            window
+                .active_webview()
+                .and_then(|webview| webview.status_text())
+        });
         let old_status = std::mem::replace(&mut self.status_text, state_status);
         old_status != self.status_text
     }
@@ -882,10 +1006,10 @@ impl Gui {
         //       because logical OR would short-circuit if any of the functions return true.
         //       We want to ensure that all functions are called. The "bitwise OR" operator
         //       does not short-circuit.
-        self.update_load_status(window) |
-            self.update_location_in_toolbar(window) |
-            self.update_status_text(window) |
-            self.update_can_go_back_and_forward(window)
+        self.update_load_status(window)
+            | self.update_location_in_toolbar(window)
+            | self.update_status_text(window)
+            | self.update_can_go_back_and_forward(window)
     }
 
     /// Returns true if a redraw is required after handling the provided event.

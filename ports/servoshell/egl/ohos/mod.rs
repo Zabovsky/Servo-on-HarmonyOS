@@ -1133,6 +1133,21 @@ fn on_background() {
     let _ = receiver.recv();
 }
 
+/// Record which product engine the Harmony chrome is showing (Servo XComponent vs ArkWeb Web).
+/// Does not tear down Servo; ArkTS toggles surface visibility. Used for logging / future wiring.
+#[napi(js_name = "notifyEngineKind")]
+pub fn notify_engine_kind(kind: String) {
+    info!("Harmony chrome engine kind: {kind}");
+}
+
+/// Record on-device product profile paths prepared by ArkTS (`ServoBrowser/` layout).
+#[napi(js_name = "notifyProductPaths")]
+pub fn notify_product_paths(product_root: String, ai_models: String, translation_packs: String) {
+    info!(
+        "Harmony product paths: root={product_root}, ai_models={ai_models}, translation_packs={translation_packs}"
+    );
+}
+
 struct OhosImeOptions {
     input_type: ohos_ime_sys::types::InputMethod_TextInputType,
     enterkey_type: InputMethod_EnterKeyType,

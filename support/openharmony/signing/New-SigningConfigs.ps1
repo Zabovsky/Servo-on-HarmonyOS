@@ -1,0 +1,188 @@
+﻿#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Build gitignored signing\signing-configs.json for SERVO_OHOS_SIGNING_CONFIG.
+
+.DESCRIPTION
+  MatePad-only product "harmonyos" expects signingConfig name "hos".
+
+  Preferred flow (MatePad / HarmonyOS 7):
+    1. Open support/openharmony in DevEco Studio
+    2. Select product harmonyos
+    3. File > Project Structure > Signing Configs
+    4. Enable Automatically generate signature (device connected)
+    5. Re-run this script — it copies signingConfigs out of build-profile.json5
+       into signing-configs.json and strips secrets back out of build-profile.
+
+  Fallback: -UseOpenHarmonyDebug emits a hos entry from ~/.ohos OpenHarmony
+  debug materials so Sync/package can proceed; install on MatePad still needs
+  real HarmonyOS automatic signing.
+#>
+[CmdletBinding()]
+param(
+    [switch]$UseOpenHarmonyDebug,
+    [switch]$RestoreBuildProfile
+)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path $PSScriptRoot -Parent
+$buildProfile = Join-Path $projectRoot 'build-profile.json5'
+$outJson = Join-Path $PSScriptRoot 'signing-configs.json'
+$ohosConfig = Join-Path $env:USERPROFILE '.ohos\config'
+
+function Get-Json5SigningArray([string]$Path) {
+    $raw = Get-Content -Raw -Path $Path
+    if ($raw -notmatch '"signingConfigs"\s*:') { return $null }
+    # Strip // comments and trailing commas enough for our generated profiles.
+    $jsonish = $raw -replace '//[^\r\n]*', ''
+    $jsonish = $jsonish -replace ',(\s*[}\]])', '$1'
+    $obj = $jsonish | ConvertFrom-Json
+    return @($obj.app.signingConfigs)
+}
+
+function New-ConfigFromStem([string]$Name, [string]$Type, [string]$Stem, [string]$KeyPassword, [string]$StorePassword) {
+    $base = Join-Path $ohosConfig $Stem
+    foreach ($ext in @('.cer', '.p7b', '.p12')) {
+        if (-not (Test-Path ($base + $ext))) {
+            throw "Missing signing material: $($base + $ext)"
+        }
+    }
+    # Servo hvigorfile resolves paths relative to the JSON file location.
+    $relCer = '../' # placeholder replaced below with absolute; we copy materials
+    return [ordered]@{
+        name = $Name
+        type = $Type
+        material = [ordered]@{
+            certpath      = "$Stem.cer"
+            storePassword = $StorePassword
+            keyAlias      = 'debugKey'
+            keyPassword   = $KeyPassword
+            profile       = "$Stem.p7b"
+            signAlg       = 'SHA256withECDSA'
+            storeFile     = "$Stem.p12"
+        }
+        _stem = $Stem
+    }
+}
+
+function Copy-Materials([string]$Stem) {
+    foreach ($ext in @('.cer', '.p7b', '.p12')) {
+        $src = Join-Path $ohosConfig ($Stem + $ext)
+        $dst = Join-Path $PSScriptRoot ($Stem + $ext)
+        Copy-Item -Force -Path $src -Destination $dst
+    }
+}
+
+function Write-SigningJson($Configs) {
+    $export = @()
+    foreach ($c in $Configs) {
+        Copy-Materials $c._stem
+        $export += [ordered]@{
+            name = $c.name
+            type = $c.type
+            material = $c.material
+        }
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($outJson, ($export | ConvertTo-Json -Depth 6), $utf8NoBom)
+    Write-Host "Wrote $outJson"
+}
+
+function Restore-UpstreamBuildProfile {
+    # MatePad-only product; drop local signingConfigs so secrets stay in SERVO_OHOS_SIGNING_CONFIG.
+    $upstream = @'
+{
+  "app": {
+    "products": [
+      {
+        "name": "harmonyos",
+        "signingConfig": "hos",
+        "compatibleSdkVersion": "6.1.0(23)",
+        "targetSdkVersion": "6.1.0(23)",
+        "runtimeOS": "HarmonyOS"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "servoshell",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "harmonyos"
+          ]
+        }
+      ]
+    }
+  ]
+}
+'@
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($buildProfile, $upstream.TrimEnd() + "`n", $utf8NoBom)
+    Write-Host "Restored $buildProfile without embedded signingConfigs."
+}
+
+$fromProfile = Get-Json5SigningArray $buildProfile
+$configs = @()
+
+if ($fromProfile) {
+    foreach ($sc in $fromProfile) {
+        $cer = [string]$sc.material.certpath
+        $stem = [IO.Path]::GetFileNameWithoutExtension($cer)
+        $configs += New-ConfigFromStem $sc.name $sc.type $stem $sc.material.keyPassword $sc.material.storePassword
+    }
+}
+
+$hasHos = $configs | Where-Object { $_.name -eq 'hos' }
+
+if (-not $hasHos) {
+    if (-not $UseOpenHarmonyDebug) {
+        Write-Warning @"
+No 'hos' signing config found in build-profile.json5.
+
+Connect HUAWEI MatePad Edge, open this project in DevEco (product=harmonyos),
+enable File > Project Structure > Signing Configs > Automatically generate signature,
+then re-run:
+  .\signing\New-SigningConfigs.ps1 -RestoreBuildProfile
+
+Or for Sync-only fallback:
+  .\signing\New-SigningConfigs.ps1 -UseOpenHarmonyDebug -RestoreBuildProfile
+"@
+        exit 2
+    }
+
+    # Fallback / bootstrap: reuse OpenHarmony debug materials under name hos.
+    $ohStem = Get-ChildItem (Join-Path $ohosConfig 'default_openharmony_*.p12') |
+        Select-Object -First 1 -ExpandProperty BaseName
+    if (-not $ohStem) { throw 'No default_openharmony_*.p12 under ~/.ohos/config' }
+
+    if (-not $fromProfile -or $configs.Count -lt 1) {
+        throw "Cannot invent DevEco-encrypted passwords. Enable Automatic Signing in DevEco or keep a prior signing-configs.json."
+    }
+
+    $proto = $configs[0]
+    Write-Warning "Adding hos entry from OpenHarmony debug materials (MatePad install may require real HarmonyOS auto-sign)."
+    $configs = @(New-ConfigFromStem 'hos' 'HarmonyOS' $ohStem $proto.material.keyPassword $proto.material.storePassword)
+} else {
+    # Keep only hos — MatePad / product=harmonyos.
+    $configs = @($hasHos)
+}
+
+Write-SigningJson $configs
+
+if ($RestoreBuildProfile -or $UseOpenHarmonyDebug) {
+    Restore-UpstreamBuildProfile
+}
+
+$env:SERVO_OHOS_SIGNING_CONFIG = $outJson
+Write-Host "SERVO_OHOS_SIGNING_CONFIG=$outJson"

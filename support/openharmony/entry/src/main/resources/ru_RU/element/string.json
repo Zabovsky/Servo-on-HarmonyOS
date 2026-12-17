@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Многодвижковый браузерный шелл на Servo для HarmonyOS"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Просмотр через Servo; запасной движок ArkWeb при необходимости. Опционально локальный ИИ и офлайн-перевод."
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Servo"
+    },
+    {
+      "name": "perm_reason",
+      "value": "Нужны для сети и функций просмотра на устройстве"
+    },
+    {
+      "name": "url_placeholder",
+      "value": "Поиск или адрес"
+    },
+    {
+      "name": "tab_title",
+      "value": "Новая вкладка"
+    },
+    {
+      "name": "btn_new_tab",
+      "value": "+"
+    },
+    {
+      "name": "btn_back",
+      "value": "←"
+    },
+    {
+      "name": "btn_forward",
+      "value": "→"
+    },
+    {
+      "name": "btn_reload",
+      "value": "↻"
+    },
+    {
+      "name": "btn_close_tab",
+      "value": "×"
+    },
+    {
+      "name": "a11y_new_tab",
+      "value": "Новая вкладка"
+    },
+    {
+      "name": "a11y_back",
+      "value": "Назад"
+    },
+    {
+      "name": "a11y_forward",
+      "value": "Вперёд"
+    },
+    {
+      "name": "a11y_reload",
+      "value": "Обновить"
+    },
+    {
+      "name": "a11y_close_tab",
+      "value": "Закрыть вкладку"
+    },
+    {
+      "name": "a11y_cycle_engine",
+      "value": "Переключить движок Servo или ArkWeb"
+    }
+  ]
+}

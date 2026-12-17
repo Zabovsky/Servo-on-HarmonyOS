@@ -3,17 +3,61 @@
   <head>
     <title>servo:preferences</title>
     <style>
+      :root {
+        --sfwindow: #19171a;
+        --sfsecondary: #201e21;
+        --fg: #d8dee9;
+        --muted: #6d6d6d;
+        --accent: #57a0d9;
+      }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--sfwindow);
+        color: var(--fg);
+        font-family: "Open Sans", "Segoe UI", "Noto Sans", sans-serif;
+      }
+      body {
+        padding: 24px 28px;
+      }
+      h2 {
+        font-weight: 700;
+        margin: 0 0 1.2em;
+      }
       ul {
           list-style: none;
+          padding: 0;
+          margin: 0;
       }
       li {
-          padding-bottom: 1em;
+          padding: 0.85em 1em;
+          margin-bottom: 0.5em;
+          background: var(--sfsecondary);
+          border-radius: 5px;
+      }
+      label {
+          color: var(--fg);
+      }
+      input[type="text"],
+      input.string-preference,
+      select {
+          margin-top: 0.5em;
+          padding: 8px 10px;
+          border: none;
+          border-radius: 0;
+          background: var(--sfwindow);
+          color: var(--fg);
+          font: inherit;
+          font-size: 10pt;
       }
       select {
-          font-size: 10pt;
+          margin-left: 0.4em;
       }
       .hidden {
           display: none;
+      }
+      #loading {
+          color: var(--muted);
       }
     </style>
   </head>

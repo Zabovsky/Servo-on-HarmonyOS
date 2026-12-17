@@ -5,7 +5,6 @@
     "description": "$string:module_desc",
     "mainElement": "EntryAbility",
     "deviceTypes": [
-      "default",
       "tablet"
     ],
     "deliveryWithInstall": true,
@@ -37,16 +36,16 @@
     "requestPermissions": [
       {
         "name": "ohos.permission.GET_NETWORK_INFO",
-        "reason": "$string:perm_reason",
+        "reason": "$string:perm_reason"
       },
       {
         "name": "ohos.permission.INTERNET",
-        "reason": "$string:perm_reason",
+        "reason": "$string:perm_reason"
       },
       {
         "name": "ohos.permission.KEEP_BACKGROUND_RUNNING",
-        "reason": "$string:perm_reason",
-      },
+        "reason": "$string:perm_reason"
+      }
 
     ]
   }

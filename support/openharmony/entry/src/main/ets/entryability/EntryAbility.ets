@@ -4,16 +4,37 @@ import UIAbility from '@ohos.app.ability.UIAbility';
 import Want from '@ohos.app.ability.Want';
 import window from '@ohos.window';
 import servoshell, { InitOpts } from 'libservoshell.so';
+import { ensureProductLayout, ProductLayout } from '../common/ProductPaths';
 
 const WRONG_COMMAND_ARRAY = ["tracing", "devtools", "force_ipc", "multiprocess", "webdriver"];
 
 export default class EntryAbility extends UIAbility {
   init_params: LocalStorage = new LocalStorage();
+  productLayout: ProductLayout | null = null;
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam) {
     if (servoshell === undefined) {
       hilog.fatal(0xE0C3, "Servo EntryAbility", "Failed to load libservoshell.so! Search hilog for the reason.");
       throw new Error("Failed to load libservoshell.so");
     }
+
+    // Prep on-device AI / translation / per-engine profile dirs (no models bundled).
+    try {
+      this.productLayout = ensureProductLayout(this.context.filesDir);
+      this.init_params.setOrCreate('productRoot', this.productLayout.root);
+      try {
+        servoshell.notifyProductPaths(
+          this.productLayout.root,
+          this.productLayout.aiModels,
+          this.productLayout.translationPacks
+        );
+      } catch (e) {
+        hilog.warn(0xE0C3, "Servo EntryAbility", "notifyProductPaths unavailable yet: %{public}s", String(e));
+      }
+    } catch (e) {
+      hilog.warn(0xE0C3, "Servo EntryAbility", "Product layout prep failed: %{public}s", String(e));
+    }
+
     let uri: string = want.uri || "https://servo.org"
     let params: string[] = []
     if (typeof want.parameters !== "undefined") {
@@ -67,6 +88,28 @@ export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage) {
     // Main window is created, set main page for this ability
     hilog.info(0x0000, 'testTag', '%{public}s', 'Ability onWindowStageCreate');
+
+    // MatePad Edge (3120×2080 OLED): match system bars to tablet chrome.
+    windowStage.getMainWindow().then((win: window.Window) => {
+      try {
+        win.setWindowSystemBarProperties({
+          statusBarColor: '#F7F8FA',
+          navigationBarColor: '#F7F8FA',
+          statusBarContentColor: '#1B1F24',
+          navigationBarContentColor: '#1B1F24',
+        });
+      } catch (e) {
+        hilog.warn(0xE0C3, "Servo EntryAbility", "setWindowSystemBarProperties: %{public}s", String(e));
+      }
+      try {
+        // Prefer landscape on large tablets; still allow portrait rotation.
+        win.setPreferredOrientation(window.Orientation.AUTO_ROTATION);
+      } catch (e) {
+        hilog.warn(0xE0C3, "Servo EntryAbility", "setPreferredOrientation: %{public}s", String(e));
+      }
+    }).catch((e: Error) => {
+      hilog.warn(0xE0C3, "Servo EntryAbility", "getMainWindow failed: %{public}s", String(e));
+    });
 
     windowStage.loadContent('pages/Index', this.init_params, (err, data) => {
       if (err.code) {

@@ -2,7 +2,59 @@
   "color": [
     {
       "name": "start_window_background",
+      "value": "#F7F8FA"
+    },
+    {
+      "name": "chrome_tab_strip",
+      "value": "#D5DAE2"
+    },
+    {
+      "name": "chrome_toolbar",
+      "value": "#F7F8FA"
+    },
+    {
+      "name": "chrome_omnibox",
+      "value": "#E6EAF0"
+    },
+    {
+      "name": "chrome_omnibox_focus",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "chrome_icon",
+      "value": "#5A6570"
+    },
+    {
+      "name": "chrome_text",
+      "value": "#1B1F24"
+    },
+    {
+      "name": "chrome_hover",
+      "value": "#E0E5EB"
+    },
+    {
+      "name": "chrome_accent",
+      "value": "#E34F26"
+    },
+    {
+      "name": "chrome_accent_soft",
+      "value": "#FFE6DE"
+    },
+    {
+      "name": "chrome_separator",
+      "value": "#C5CCD6"
+    },
+    {
+      "name": "chrome_content",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "chrome_system_bar",
+      "value": "#F7F8FA"
+    },
+    {
+      "name": "chrome_system_bar_content",
+      "value": "#1B1F24"
     }
   ]
 }

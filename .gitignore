@@ -77,6 +77,27 @@ support/macos/Brewfile.lock.json
 # Justfiles
 justfile
 
+# Local Python venv at repo root (uv/bootstrap)
+.venv/
+
+# DevEco / OpenHarmony local (support/openharmony)
+support/openharmony/local.properties
+support/openharmony/.hvigor/
+support/openharmony/node_modules/
+support/openharmony/oh_modules/
+support/openharmony/entry/oh_modules/
+support/openharmony/entry/build/
+support/openharmony/entry/libs/
+support/openharmony/entry/oh-package-lock.json5
+support/openharmony/signing/signing-configs.json
+support/openharmony/signing/*.cer
+support/openharmony/signing/*.p7b
+support/openharmony/signing/*.p12
+support/openharmony/signing/*.csr
+!support/openharmony/signing/signing-configs.example.json
+!support/openharmony/signing/New-SigningConfigs.ps1
+!support/openharmony/signing/README.md
+
 # devcontainer
 devcontainer-lock.json
 

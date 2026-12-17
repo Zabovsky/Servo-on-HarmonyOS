@@ -1,0 +1,22 @@
+[package]
+name = "compatibility"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+rust-version.workspace = true
+repository.workspace = true
+description = "Local site → preferred engine compatibility preferences."
+
+[dependencies]
+engine-api = { path = "../engine-api" }
+log = { workspace = true }
+rusqlite = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

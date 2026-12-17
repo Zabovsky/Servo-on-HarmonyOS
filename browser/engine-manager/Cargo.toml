@@ -1,0 +1,19 @@
+[package]
+name = "engine-manager"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+rust-version.workspace = true
+repository.workspace = true
+description = "Per-tab engine selection, lifecycle, and switch orchestration."
+
+[dependencies]
+engine-api = { path = "../engine-api" }
+engine-arkweb = { path = "../engine-arkweb" }
+engine-servo = { path = "../engine-servo" }
+log = { workspace = true }
+
+[lints]
+workspace = true

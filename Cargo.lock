@@ -215,6 +215,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-core"
+version = "0.9.0"
+dependencies = [
+ "browser-storage",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "url",
+]
+
+[[package]]
+name = "ai-llama"
+version = "0.9.0"
+dependencies = [
+ "ai-core",
+ "log",
+ "serde",
+ "tempfile",
+]
+
+[[package]]
+name = "ai-translation"
+version = "0.9.0"
+dependencies = [
+ "browser-storage",
+ "log",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+]
+
+[[package]]
 name = "aligned"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -434,7 +469,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -1071,6 +1106,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "browser-storage"
+version = "0.9.0"
+dependencies = [
+ "dirs",
+ "engine-api",
+ "log",
+]
+
+[[package]]
 name = "bs58"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1503,6 +1547,17 @@ checksum = "4356eba6976435498d05a311ee9fc486da3bc81c200d3f0d7dd9703b41913f92"
 dependencies = [
  "bytes",
  "memchr",
+]
+
+[[package]]
+name = "compatibility"
+version = "0.9.0"
+dependencies = [
+ "engine-api",
+ "log",
+ "rusqlite",
+ "tempfile",
+ "url",
 ]
 
 [[package]]
@@ -2484,6 +2539,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
+name = "engine-api"
+version = "0.9.0"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "engine-arkweb"
+version = "0.9.0"
+dependencies = [
+ "engine-api",
+ "log",
+]
+
+[[package]]
+name = "engine-manager"
+version = "0.9.0"
+dependencies = [
+ "engine-api",
+ "engine-arkweb",
+ "engine-servo",
+ "log",
+]
+
+[[package]]
+name = "engine-servo"
+version = "0.9.0"
+dependencies = [
+ "engine-api",
+ "log",
+]
+
+[[package]]
 name = "enumflags2"
 version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2603,7 +2691,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3171,7 +3259,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7748,7 +7836,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7805,7 +7893,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9964,9 +10052,11 @@ name = "servoshell"
 version = "0.9.0"
 dependencies = [
  "accesskit",
+ "ai-core",
  "android_logger",
  "backtrace",
  "bpaf",
+ "browser-storage",
  "cfg-if",
  "crossbeam-channel",
  "dirs",
@@ -9974,6 +10064,8 @@ dependencies = [
  "egui",
  "egui-winit",
  "egui_glow",
+ "engine-api",
+ "engine-manager",
  "env_filter",
  "euclid",
  "flate2",
@@ -10742,7 +10834,7 @@ dependencies = [
  "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -12346,7 +12438,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -228,7 +228,8 @@ class PackageCommands(CommandBase):
             if build_type.is_custom():
                 build_mode = "release"
 
-            flavor_name = "default"
+            # MatePad product only (OpenHarmony "default" removed from build-profile).
+            flavor_name = "harmonyos"
             if flavor is not None:
                 flavor_name = flavor
 
@@ -248,11 +249,14 @@ class PackageCommands(CommandBase):
             # Detect if PATH already has hvigor, or else fallback to npm installation
             # provided via HVIGOR_PATH
             if "HVIGOR_PATH" not in env:
+                # On Windows the extensionless `hvigorw` is a bash script; CreateProcess
+                # needs `hvigorw.bat` (or `node hvigorw.js`).
+                hvigorw = "hvigorw.bat" if is_windows() else "hvigorw"
                 try:
                     with cd(ohos_target_dir):
-                        version = check_output(["hvigorw", "--version", "--no-daemon"])
-                    print(f"Found `hvigorw` with version {version.strip()} in system PATH")
-                    hvigor_command[0:0] = ["hvigorw"]
+                        version = check_output([hvigorw, "--version", "--no-daemon"])
+                    print(f"Found `{hvigorw}` with version {version.strip()} in system PATH")
+                    hvigor_command[0:0] = [hvigorw]
                 except FileNotFoundError:
                     print(
                         "Unable to find `hvigor` tool. Please either modify PATH to include the"
@@ -272,7 +276,7 @@ class PackageCommands(CommandBase):
                 hvigor_command[0:0] = ["node", hvigor_script]
             abi_string = self.target.abi_string()
             ohos_libs_dir = path.join(ohos_target_dir, "entry", "libs", abi_string)
-            os.makedirs(ohos_libs_dir)
+            os.makedirs(ohos_libs_dir, exist_ok=True)
             # The libservoshell.so binary that was built needs to be copied
             # into the app folder hierarchy where hvigor expects it.
             print(f"Copying {binary_path} to {ohos_libs_dir}")

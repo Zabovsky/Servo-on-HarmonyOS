@@ -2,19 +2,71 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "Multi-engine browser shell on Servo for HarmonyOS"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "Browse with Servo; ArkWeb fallback when needed. Optional local AI and offline translation."
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "Servo"
     },
     {
       "name": "perm_reason",
-      "value": "This is a demo app, and we need permissions"
+      "value": "Needed for network access and on-device browsing features"
+    },
+    {
+      "name": "url_placeholder",
+      "value": "Search or type a URL"
+    },
+    {
+      "name": "tab_title",
+      "value": "New tab"
+    },
+    {
+      "name": "btn_new_tab",
+      "value": "+"
+    },
+    {
+      "name": "btn_back",
+      "value": "←"
+    },
+    {
+      "name": "btn_forward",
+      "value": "→"
+    },
+    {
+      "name": "btn_reload",
+      "value": "↻"
+    },
+    {
+      "name": "btn_close_tab",
+      "value": "×"
+    },
+    {
+      "name": "a11y_new_tab",
+      "value": "New tab"
+    },
+    {
+      "name": "a11y_back",
+      "value": "Back"
+    },
+    {
+      "name": "a11y_forward",
+      "value": "Forward"
+    },
+    {
+      "name": "a11y_reload",
+      "value": "Reload"
+    },
+    {
+      "name": "a11y_close_tab",
+      "value": "Close tab"
+    },
+    {
+      "name": "a11y_cycle_engine",
+      "value": "Switch engine Servo or ArkWeb"
     }
   ]
 }

@@ -2,15 +2,71 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "模块描述"
+      "value": "基于 Servo 的 HarmonyOS 多引擎浏览器外壳"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "使用 Servo 浏览；必要时回退到 ArkWeb。可选本地 AI 与离线翻译。"
     },
     {
       "name": "EntryAbility_label",
       "value": "Servo"
+    },
+    {
+      "name": "perm_reason",
+      "value": "用于网络访问及本机浏览功能"
+    },
+    {
+      "name": "url_placeholder",
+      "value": "搜索或输入网址"
+    },
+    {
+      "name": "tab_title",
+      "value": "新标签页"
+    },
+    {
+      "name": "btn_new_tab",
+      "value": "+"
+    },
+    {
+      "name": "btn_back",
+      "value": "←"
+    },
+    {
+      "name": "btn_forward",
+      "value": "→"
+    },
+    {
+      "name": "btn_reload",
+      "value": "↻"
+    },
+    {
+      "name": "btn_close_tab",
+      "value": "×"
+    },
+    {
+      "name": "a11y_new_tab",
+      "value": "新建标签页"
+    },
+    {
+      "name": "a11y_back",
+      "value": "后退"
+    },
+    {
+      "name": "a11y_forward",
+      "value": "前进"
+    },
+    {
+      "name": "a11y_reload",
+      "value": "刷新"
+    },
+    {
+      "name": "a11y_close_tab",
+      "value": "关闭标签页"
+    },
+    {
+      "name": "a11y_cycle_engine",
+      "value": "切换引擎 Servo 或 ArkWeb"
     }
   ]
 }
