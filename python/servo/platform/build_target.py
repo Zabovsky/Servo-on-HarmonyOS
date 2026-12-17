@@ -508,7 +508,7 @@ class OpenHarmonyTarget(CrossBuildTarget):
         base_path = path.join(base_path, "openharmony", self.triple())
         hap_name = "servoshell-default-signed.hap"
         if not flavor:
-            flavor = "default"
+            flavor = "harmonyos"
         build_output_path = path.join("entry", "build", flavor, "outputs", "default")
         return path.join(base_path, build_type_directory, build_output_path, hap_name)
 
