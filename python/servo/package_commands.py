@@ -69,7 +69,18 @@ def check_call_with_randomized_backoff(args: list[str], retries: int) -> int:
         return check_call_with_randomized_backoff(args, retries - 1)
 
 
-def inject_ohos_signing_configs(ohos_target_dir: str, env: dict) -> None:
+def _normalize_ohos_signing_type(config: dict) -> str:
+    """DevEco schema allows only HarmonyOS | OpenHarmony (empty string fails 00303038)."""
+    raw = (config.get("type") or "").strip()
+    if raw in ("HarmonyOS", "OpenHarmony"):
+        return raw
+    name = (config.get("name") or "").lower()
+    if name in ("hos", "harmonyos"):
+        return "HarmonyOS"
+    return "OpenHarmony"
+
+
+def inject_ohos_signing_configs(ohos_target_dir: str, env: dict, flavor: str = "harmonyos") -> None:
     """Merge SERVO_OHOS_SIGNING_CONFIG into the packaged build-profile.json5.
 
     Avoids custom hvigor plugins / getNode hooks that break on current DevEco
@@ -87,8 +98,24 @@ def inject_ohos_signing_configs(ohos_target_dir: str, env: dict) -> None:
 
     with open(signing_path, encoding="utf-8") as fh:
         signing_configs = json.load(fh)
+    # PowerShell ConvertTo-Json often unwraps a 1-element array into a bare object.
+    if isinstance(signing_configs, dict):
+        signing_configs = [signing_configs]
+    if not isinstance(signing_configs, list):
+        raise ValueError(f"SERVO_OHOS_SIGNING_CONFIG must be a JSON array: {signing_path}")
+
+    # MatePad product only needs "hos"; drop stale OpenHarmony "default" entries
+    # (often exported with type:"", which fails hvigor schema enum checks).
+    if flavor == "harmonyos":
+        preferred = [c for c in signing_configs if c.get("name") == "hos"]
+        if preferred:
+            signing_configs = preferred
+        else:
+            print("Warning: no signing config named 'hos'; normalizing remaining entries.")
+
     base = path.dirname(path.abspath(signing_path))
     for config in signing_configs:
+        config["type"] = _normalize_ohos_signing_type(config)
         material = config["material"]
         for key in ("certpath", "profile", "storeFile"):
             material[key] = path.abspath(path.join(base, material[key]))
@@ -99,7 +126,8 @@ def inject_ohos_signing_configs(ohos_target_dir: str, env: dict) -> None:
     with open(profile_path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(profile, fh, indent=2)
         fh.write("\n")
-    print(f"Injected signingConfigs from {signing_path} into {profile_path}")
+    names = ", ".join(c.get("name", "?") for c in signing_configs)
+    print(f"Injected signingConfigs [{names}] from {signing_path} into {profile_path}")
 
 
 def copy_packaged_resources(top_dir: str, destination: str) -> None:
@@ -269,8 +297,6 @@ class PackageCommands(CommandBase):
             )
             resources_app_dir = path.join(ohos_target_dir, "AppScope", "resources", "resfile", "servo")
             copy_packaged_resources(self.get_top_dir(), str(resources_app_dir))
-            inject_ohos_signing_configs(ohos_target_dir, env)
-
             # Map non-debug profiles to 'release' buildMode HAP.
             if build_type.is_custom():
                 build_mode = "release"
@@ -279,6 +305,8 @@ class PackageCommands(CommandBase):
             flavor_name = "harmonyos"
             if flavor is not None:
                 flavor_name = flavor
+
+            inject_ohos_signing_configs(ohos_target_dir, env, flavor=flavor_name)
 
             hvigor_command = [
                 "--no-daemon",

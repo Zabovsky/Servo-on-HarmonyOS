@@ -83,8 +83,14 @@ function Write-SigningJson($Configs) {
             material = $c.material
         }
     }
+    # Windows PowerShell 5.1 unwraps a 1-element array into a bare object —
+    # hvigor/mach expect a JSON array. Force brackets when needed.
+    $json = ConvertTo-Json -InputObject @($export) -Depth 6
+    if ($json.TrimStart().StartsWith('{')) {
+        $json = '[' + $json + ']'
+    }
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
-    [System.IO.File]::WriteAllText($outJson, ($export | ConvertTo-Json -Depth 6), $utf8NoBom)
+    [System.IO.File]::WriteAllText($outJson, $json + "`n", $utf8NoBom)
     Write-Host "Wrote $outJson"
 }
 
@@ -139,7 +145,11 @@ if ($fromProfile) {
     foreach ($sc in $fromProfile) {
         $cer = [string]$sc.material.certpath
         $stem = [IO.Path]::GetFileNameWithoutExtension($cer)
-        $configs += New-ConfigFromStem $sc.name $sc.type $stem $sc.material.keyPassword $sc.material.storePassword
+        $type = [string]$sc.type
+        if ($type -notin @('HarmonyOS', 'OpenHarmony')) {
+            $type = if ([string]$sc.name -in @('hos', 'harmonyos')) { 'HarmonyOS' } else { 'OpenHarmony' }
+        }
+        $configs += New-ConfigFromStem $sc.name $type $stem $sc.material.keyPassword $sc.material.storePassword
     }
 }
 
@@ -175,7 +185,9 @@ Or for Sync-only fallback:
     $configs = @(New-ConfigFromStem 'hos' 'HarmonyOS' $ohStem $proto.material.keyPassword $proto.material.storePassword)
 } else {
     # Keep only hos — MatePad / product=harmonyos.
-    $configs = @($hasHos)
+    $hos = $hasHos | Select-Object -First 1
+    $hos.type = 'HarmonyOS'
+    $configs = @($hos)
 }
 
 Write-SigningJson $configs
