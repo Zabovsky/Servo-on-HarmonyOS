@@ -80,6 +80,24 @@ def _normalize_ohos_signing_type(config: dict) -> str:
     return "OpenHarmony"
 
 
+def _load_ohos_build_profile(profile_path: str) -> dict:
+    """Load packaged build-profile.json5 with stdlib json (no // comments / trailing commas)."""
+    with open(profile_path, encoding="utf-8") as fh:
+        text = fh.read()
+    # Strip // line comments so accidental JSON5 comments do not break packaging.
+    text = re.sub(r"^\s*//.*$", "", text, flags=re.MULTILINE)
+    try:
+        profile = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Packaged build-profile must be JSON-compatible for signing inject "
+            f"(no trailing commas): {profile_path}: {e}"
+        ) from e
+    if not isinstance(profile, dict):
+        raise ValueError(f"build-profile root must be an object: {profile_path}")
+    return profile
+
+
 def inject_ohos_signing_configs(ohos_target_dir: str, env: dict, flavor: str = "harmonyos") -> None:
     """Merge SERVO_OHOS_SIGNING_CONFIG into the packaged build-profile.json5.
 
@@ -120,8 +138,7 @@ def inject_ohos_signing_configs(ohos_target_dir: str, env: dict, flavor: str = "
         for key in ("certpath", "profile", "storeFile"):
             material[key] = path.abspath(path.join(base, material[key]))
 
-    with open(profile_path, encoding="utf-8") as fh:
-        profile = json.load(fh)
+    profile = _load_ohos_build_profile(profile_path)
     profile.setdefault("app", {})["signingConfigs"] = signing_configs
     with open(profile_path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(profile, fh, indent=2)
@@ -301,7 +318,8 @@ class PackageCommands(CommandBase):
             if build_type.is_custom():
                 build_mode = "release"
 
-            # MatePad product only (OpenHarmony "default" removed from build-profile).
+            # Ship flavor is harmonyos; build-profile also keeps a "default" product
+            # because hvigor validateContainsDefault (00303040) requires the name.
             flavor_name = "harmonyos"
             if flavor is not None:
                 flavor_name = flavor

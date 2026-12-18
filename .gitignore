@@ -94,6 +94,7 @@ support/openharmony/signing/*.cer
 support/openharmony/signing/*.p7b
 support/openharmony/signing/*.p12
 support/openharmony/signing/*.csr
+support/openharmony/signing/material/
 !support/openharmony/signing/signing-configs.example.json
 !support/openharmony/signing/New-SigningConfigs.ps1
 !support/openharmony/signing/README.md

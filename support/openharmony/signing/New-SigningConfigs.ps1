@@ -73,6 +73,21 @@ function Copy-Materials([string]$Stem) {
     }
 }
 
+function Copy-CipherMaterial {
+    # hvigor DecipherUtil decrypts store/key passwords via dirname(storeFile)/material
+    # (fd/ac/ce). Without this, SignHap fails with ENOENT .../signing/material.
+    $src = Join-Path $ohosConfig 'material'
+    $dst = Join-Path $PSScriptRoot 'material'
+    if (-not (Test-Path $src)) {
+        throw "Missing DevEco cipher material: $src (enable Automatic Signing once in DevEco)"
+    }
+    if (Test-Path $dst) {
+        Remove-Item -Recurse -Force $dst
+    }
+    Copy-Item -Recurse -Force $src $dst
+    Write-Host "Copied cipher material -> $dst"
+}
+
 function Write-SigningJson($Configs) {
     $export = @()
     foreach ($c in $Configs) {
@@ -83,6 +98,7 @@ function Write-SigningJson($Configs) {
             material = $c.material
         }
     }
+    Copy-CipherMaterial
     # Windows PowerShell 5.1 unwraps a 1-element array into a bare object —
     # hvigor/mach expect a JSON array. Force brackets when needed.
     $json = ConvertTo-Json -InputObject @($export) -Depth 6
@@ -95,11 +111,19 @@ function Write-SigningJson($Configs) {
 }
 
 function Restore-UpstreamBuildProfile {
-    # MatePad-only product; drop local signingConfigs so secrets stay in SERVO_OHOS_SIGNING_CONFIG.
+    # MatePad ship product is harmonyos; "default" is required by hvigor 00303040.
+    # Drop local signingConfigs so secrets stay in SERVO_OHOS_SIGNING_CONFIG.
     $upstream = @'
 {
   "app": {
     "products": [
+      {
+        "name": "default",
+        "signingConfig": "hos",
+        "compatibleSdkVersion": "6.1.0(23)",
+        "targetSdkVersion": "6.1.0(23)",
+        "runtimeOS": "HarmonyOS"
+      },
       {
         "name": "harmonyos",
         "signingConfig": "hos",
@@ -125,6 +149,7 @@ function Restore-UpstreamBuildProfile {
         {
           "name": "default",
           "applyToProducts": [
+            "default",
             "harmonyos"
           ]
         }

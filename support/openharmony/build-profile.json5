@@ -2,6 +2,13 @@
   "app": {
     "products": [
       {
+        "name": "default",
+        "signingConfig": "hos",
+        "compatibleSdkVersion": "6.1.0(23)",
+        "targetSdkVersion": "6.1.0(23)",
+        "runtimeOS": "HarmonyOS"
+      },
+      {
         "name": "harmonyos",
         "signingConfig": "hos",
         "compatibleSdkVersion": "6.1.0(23)",
@@ -26,6 +33,7 @@
         {
           "name": "default",
           "applyToProducts": [
+            "default",
             "harmonyos"
           ]
         }

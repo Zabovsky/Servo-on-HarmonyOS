@@ -91,8 +91,8 @@ More: [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
 | `local.properties` `sdk.dir` | OK | Written by Set-DevEcoEnv → DevEco SDK |
 | ohpm install | OK | `hypium` removed from `oh-package.json5`; no `cmc.centralrepo.rnd.huawei.com` lock URL |
 | Sync `product=harmonyos` | OK | `hvigorw --sync -p product=harmonyos` exit 0 (2026-12-18) |
-| HAP products | MatePad-only | `build-profile.json5` has **`harmonyos` only**. Stock hvigorfiles; signing injected by `mach package` from `SERVO_OHOS_SIGNING_CONFIG`. Do not keep `@ohos/hvigor*` under `support/openharmony/node_modules` (DevEco 00302013) |
-| Signing `hos` for MatePad | Bootstrap | `signing-configs.json` has `hos`; currently OpenHarmony debug materials. Re-run Automatic Signing in DevEco on MatePad, then `signing/New-SigningConfigs.ps1 -RestoreBuildProfile` for device-bound HarmonyOS certs |
+| HAP products | MatePad ship = `harmonyos` | `build-profile.json5` has **`default`** (hvigor 00303040 / `validateContainsDefault` stub) + **`harmonyos`** (package/install flavor). Stock hvigorfiles; signing injected by `mach package` from `SERVO_OHOS_SIGNING_CONFIG`. Do not keep `@ohos/hvigor*` under `support/openharmony/node_modules` (DevEco 00302013) |
+| Signing `hos` for MatePad | Bootstrap | `signing-configs.json` has `hos` + `signing/material` cipher dir (copied from `~/.ohos/config/material` for SignHap decrypt). Currently OpenHarmony debug materials — re-run DevEco Automatic Signing on MatePad, then `signing/New-SigningConfigs.ps1 -RestoreBuildProfile` for device-bound HarmonyOS certs |
 | `SERVO_OHOS_SIGNING_CONFIG` | OK | User env → `support/openharmony/signing/signing-configs.json` |
 | Native `libservoshell.so` | Present under `entry/libs/arm64-v8a/` | Re-package via `Build-Ohos.ps1` (no `-Bootstrap` by default). Full MatePad smoke still pending |
 | MatePad install smoke | Not yet | Device seen via `hdc` as `5XK0226719000074`; **no support claim** until smoke |
@@ -104,7 +104,7 @@ See [BUILD_HARMONY.md](BUILD_HARMONY.md).
 - **Device:** HUAWEI MatePad Edge, HarmonyOS 7.0.0.130 SP8 (QXS-W00) — 14.2″ OLED **3120×2080**, 264 PPI, 3:2, P3
 - **DevEco SDK:** 6.1.1 / API 24 under `sdk\default` (device OS newer — watch `compatibleSdkVersion` / `targetSdkVersion` if Sync/package fails)
 - **Open in DevEco:** only `G:\Prodjekt\servo\support\openharmony`
-- **Product / flavor:** **`harmonyos` only** (arm64-v8a / tablet)
+- **Product / flavor:** package/install **`harmonyos`** (arm64-v8a / tablet); `default` product kept only for hvigor 00303040
 - **OpenPencil:** not local; reference from GitHub when implementing ArkWeb
 - **LM Studio / mistral:** available nearby under `g:\Prodjekt` — target for `ai-core` LM Studio backend
 

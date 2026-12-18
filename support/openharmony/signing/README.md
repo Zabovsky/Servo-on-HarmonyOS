@@ -16,7 +16,7 @@ cd G:\Prodjekt\servo\support\openharmony
 . .\Set-DevEcoEnv.ps1 -Persist
 ```
 
-That writes `signing-configs.json` (and local material copies) and strips secrets from `build-profile.json5`.
+That writes `signing-configs.json`, copies `*.cer`/`*.p7b`/`*.p12`, and copies DevEco's cipher dir `~/.ohos/config/material` → `signing/material` (required by hvigor password decrypt next to `storeFile`). Secrets stay out of `build-profile.json5`.
 
 6. Ensure the user env points at the export:
 

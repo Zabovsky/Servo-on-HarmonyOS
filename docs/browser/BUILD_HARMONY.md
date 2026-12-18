@@ -14,7 +14,7 @@ docs\browser\scripts\build.bat ohos
 
 Open **only** `support/openharmony` (not the Servo repo root).
 
-Product / flavor: **`harmonyos` only** (MatePad Edge / HarmonyOS NEXT, **arm64-v8a**). The OpenHarmony `default` product, phone `deviceTypes`, ohosTest target, and x86_64 libs are removed from this tree.
+Product / flavor for packaging: **`harmonyos`** (MatePad Edge / HarmonyOS NEXT, **arm64-v8a**). `build-profile.json5` also keeps a product named **`default`** because hvigor `validateContainsDefault` fails with **00303040** without it; that stub mirrors `harmonyos` and is not the ship flavor. Keep the root profile JSON-compatible (no `//` comments / trailing commas) so `mach package` can inject signing via stdlib `json`. Entry `nativeLib.filter` must use current schema keys (`excludes` / `select`, not legacy `enable`/`include`/`exclude`). Phone `deviceTypes`, ohosTest, and x86_64 libs stay out of this tree.
 
 ## Chrome UI target (MatePad Edge)
 

@@ -6,7 +6,24 @@
  * Metrics stay tablet-first and scale down only for narrow (phone) windows.
  */
 
-export const MatePadEdgeDisplay = {
+export interface MatePadEdgeDisplayInfo {
+  model: string;
+  name: string;
+  diagonalInches: number;
+  physicalWidthPx: number;
+  physicalHeightPx: number;
+  ppi: number;
+  aspectW: number;
+  aspectH: number;
+  /** Approximate landscape width in vp (px / (ppi/160)). */
+  landscapeWidthVp: number;
+  /** Approximate landscape height in vp. */
+  landscapeHeightVp: number;
+  /** Shortest side ≥ this → tablet chrome. */
+  tabletShortSideVp: number;
+}
+
+export const MatePadEdgeDisplay: MatePadEdgeDisplayInfo = {
   model: 'QXS-W00',
   name: 'HUAWEI MatePad Edge',
   diagonalInches: 14.2,
@@ -15,13 +32,10 @@ export const MatePadEdgeDisplay = {
   ppi: 264,
   aspectW: 3,
   aspectH: 2,
-  /** Approximate landscape width in vp (px / (ppi/160)). */
   landscapeWidthVp: 1891,
-  /** Approximate landscape height in vp. */
   landscapeHeightVp: 1261,
-  /** Shortest side ≥ this → tablet chrome. */
   tabletShortSideVp: 720,
-} as const;
+};
 
 export class ChromeMetrics {
   readonly isTablet: boolean;
