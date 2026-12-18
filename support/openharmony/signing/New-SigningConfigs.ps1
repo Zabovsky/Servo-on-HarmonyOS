@@ -73,32 +73,49 @@ function Copy-Materials([string]$Stem) {
     }
 }
 
-function Copy-CipherMaterial {
-    # hvigor DecipherUtil decrypts store/key passwords via dirname(storeFile)/material
-    # (fd/ac/ce). Without this, SignHap fails with ENOENT .../signing/material.
-    $src = Join-Path $ohosConfig 'material'
-    $dst = Join-Path $PSScriptRoot 'material'
-    if (-not (Test-Path $src)) {
-        throw "Missing DevEco cipher material: $src (enable Automatic Signing once in DevEco)"
+function Copy-CipherMaterial([string]$StoreFileHint) {
+    # hvigor DecipherUtil.decryptPwd(dirname(storeFile), …) needs fd/ac/ce under material/.
+    # DevEco may keep cipher next to ~/.ohos/config/*.p12 or under ~/.ohos/config/openharmony/.
+    $candidates = @()
+    if ($StoreFileHint) {
+        $parent = Split-Path -Parent $StoreFileHint
+        if ($parent) { $candidates += (Join-Path $parent 'material') }
     }
+    $candidates += @(
+        (Join-Path $ohosConfig 'material'),
+        (Join-Path $ohosConfig 'openharmony\material')
+    )
+    $src = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $src) {
+        throw "Missing DevEco cipher material (tried: $($candidates -join ', ')). Enable Automatic Signing in DevEco."
+    }
+    $dst = Join-Path $PSScriptRoot 'material'
     if (Test-Path $dst) {
         Remove-Item -Recurse -Force $dst
     }
     Copy-Item -Recurse -Force $src $dst
-    Write-Host "Copied cipher material -> $dst"
+    Write-Host "Copied cipher material from $src -> $dst"
 }
 
 function Write-SigningJson($Configs) {
     $export = @()
+    $storeHint = $null
     foreach ($c in $Configs) {
         Copy-Materials $c._stem
+        if (-not $storeHint) {
+            if ($c['_storeFileHint']) {
+                $storeHint = [string]$c['_storeFileHint']
+            } else {
+                $storeHint = Join-Path $ohosConfig ($c._stem + '.p12')
+            }
+        }
         $export += [ordered]@{
             name = $c.name
             type = $c.type
             material = $c.material
         }
     }
-    Copy-CipherMaterial
+    Copy-CipherMaterial $storeHint
     # Windows PowerShell 5.1 unwraps a 1-element array into a bare object —
     # hvigor/mach expect a JSON array. Force brackets when needed.
     $json = ConvertTo-Json -InputObject @($export) -Depth 6
@@ -171,10 +188,16 @@ if ($fromProfile) {
         $cer = [string]$sc.material.certpath
         $stem = [IO.Path]::GetFileNameWithoutExtension($cer)
         $type = [string]$sc.type
+        $name = [string]$sc.name
+        # DevEco Automatic Signing often names the only config "default"; product uses "hos".
+        if ($name -eq 'default') { $name = 'hos' }
         if ($type -notin @('HarmonyOS', 'OpenHarmony')) {
-            $type = if ([string]$sc.name -in @('hos', 'harmonyos')) { 'HarmonyOS' } else { 'OpenHarmony' }
+            $type = if ($name -in @('hos', 'harmonyos')) { 'HarmonyOS' } else { 'OpenHarmony' }
         }
-        $configs += New-ConfigFromStem $sc.name $type $stem $sc.material.keyPassword $sc.material.storePassword
+        $cfg = New-ConfigFromStem $name $type $stem $sc.material.keyPassword $sc.material.storePassword
+        # Prefer cipher next to the profile's real storeFile (absolute DevEco path).
+        $cfg['_storeFileHint'] = [string]$sc.material.storeFile
+        $configs += $cfg
     }
 }
 
@@ -207,7 +230,9 @@ Or for Sync-only fallback:
 
     $proto = $configs[0]
     Write-Warning "Adding hos entry from OpenHarmony debug materials (MatePad install may require real HarmonyOS auto-sign)."
-    $configs = @(New-ConfigFromStem 'hos' 'HarmonyOS' $ohStem $proto.material.keyPassword $proto.material.storePassword)
+    $cfg = New-ConfigFromStem 'hos' 'HarmonyOS' $ohStem $proto.material.keyPassword $proto.material.storePassword
+    if ($proto['_storeFileHint']) { $cfg['_storeFileHint'] = $proto['_storeFileHint'] }
+    $configs = @($cfg)
 } else {
     # Keep only hos — MatePad / product=harmonyos.
     $hos = $hasHos | Select-Object -First 1

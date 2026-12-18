@@ -20,7 +20,7 @@ use serde_json::Value;
 use servo::user_contents::UserStyleSheet;
 use servo::{
     DeviceIndependentPixel, DiagnosticsLogging, DiagnosticsLoggingOption, Opts, OutputOptions,
-    PrefValue, Preferences,
+    PrefValue, Preferences, UserAgentPlatform,
 };
 use url::Url;
 
@@ -69,7 +69,7 @@ pub(crate) struct ServoShellPreferences {
     /// URL string of the homepage.
     pub homepage: String,
     /// URL string of the search engine page with '%s' standing in for the search term.
-    /// For example <https://duckduckgo.com/html/?q=%s>.
+    /// For example <https://www.google.com/search?q=%s>.
     pub searchpage: String,
     /// Whether or not to run servoshell in headless mode. While running in headless
     /// mode, image output is supported.
@@ -119,12 +119,12 @@ impl Default for ServoShellPreferences {
             clean_shutdown: false,
             device_pixel_ratio_override: None,
             headless: false,
-            homepage: "https://servo.org".into(),
+            homepage: "https://www.google.com".into(),
             initial_window_size: Size2D::new(1024, 740),
             no_native_titlebar: true,
             screen_size_override: None,
             simulate_touch_events: false,
-            searchpage: "https://duckduckgo.com/html/?q=%s".into(),
+            searchpage: "https://www.google.com/search?q=%s".into(),
             tracing_filter: None,
             url: None,
             output_image_path: None,
@@ -586,7 +586,7 @@ struct CmdArgs {
     zealous_gc: bool,
 
     /// The url we should load.
-    #[bpaf(positional("URL"), fallback(String::from("https://www.servo.org")))]
+    #[bpaf(positional("URL"), fallback(String::from("https://www.google.com")))]
     url: String,
 }
 
@@ -623,7 +623,13 @@ fn update_preferences_from_command_line_arguments(
     }
 
     if let Some(user_agent) = cmd_args.user_agent.clone() {
-        preferences.user_agent = user_agent;
+        preferences.user_agent = match user_agent.as_str() {
+            "desktop" => UserAgentPlatform::Desktop.to_user_agent_string(),
+            "android" => UserAgentPlatform::Android.to_user_agent_string(),
+            "ios" => UserAgentPlatform::Ios.to_user_agent_string(),
+            "ohos" | "openharmony" => UserAgentPlatform::OpenHarmony.to_user_agent_string(),
+            other => other.to_owned(),
+        };
     }
 
     if cmd_args.webdriver_port.is_some() {

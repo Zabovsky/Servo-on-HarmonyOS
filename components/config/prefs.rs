@@ -703,11 +703,11 @@ impl UserAgentPlatform {
     pub const fn default() -> Self {
         if cfg!(target_os = "android") {
             Self::Android
-        } else if cfg!(target_env = "ohos") {
-            Self::OpenHarmony
         } else if cfg!(target_os = "ios") {
             Self::Ios
         } else {
+            // Desktop UA on Windows/Linux/macOS and OpenHarmony (MatePad / tablet-first
+            // product): sites should not default to their mobile layouts.
             Self::Desktop
         }
     }

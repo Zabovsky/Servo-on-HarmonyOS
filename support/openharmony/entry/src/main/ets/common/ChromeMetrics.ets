@@ -79,8 +79,8 @@ export class ChromeMetrics {
       this.tabHeight = 40;
       this.navButtonSize = 44;
       this.navButtonFont = 20;
-      this.newTabButtonSize = 40;
-      this.closeTabSize = 28;
+      this.newTabButtonSize = 36;
+      this.closeTabSize = 32;
       this.omniboxHeight = 44;
       this.omniboxFont = 16;
       this.omniboxRadius = 22;

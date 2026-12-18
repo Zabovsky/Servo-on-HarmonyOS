@@ -38,7 +38,7 @@ from servo.command_base import (
     is_windows,
 )
 from servo.platform.build_target import is_android, is_openharmony
-from servo.util import delete
+from servo.util import delete, which_hdc
 
 
 def listfiles(directory: str) -> list[str]:
@@ -622,8 +622,9 @@ class PackageCommands(CommandBase):
             exec_command += ["install", "-r", pkg_path]
         elif is_openharmony(self.target):
             pkg_path = self.target.get_package_path(build_type.directory_name(), flavor=flavor)
-            hdc_path = path.join(env["OHOS_SDK_NATIVE"], "../", "toolchains", "hdc")
-            exec_command = [hdc_path, "install", "-r", pkg_path]
+            # Prefer PATH / DEVECO_SDK_HOME — OHOS_SDK_NATIVE may be a native-only copy
+            # without ../toolchains/hdc (Windows FileNotFoundError WinError 2).
+            exec_command = [str(which_hdc()), "install", "-r", pkg_path]
         elif is_windows():
             pkg_path = path.join(path.dirname(binary_path), "msi", "Servo.msi")
             exec_command = ["msiexec", "/i", pkg_path]

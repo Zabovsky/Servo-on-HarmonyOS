@@ -11,6 +11,10 @@ import {
 } from '../common/EngineKind';
 import { ArkWebSessionStore, TabEngineMap } from '../engine/ArkWebSession';
 
+/** Desktop Firefox-like UA so sites serve PC layouts on MatePad / tablet. */
+const DESKTOP_USER_AGENT: string =
+  'Mozilla/5.0 (X11; Linux aarch64; rv:153.0) Servo/0.0.1 Firefox/153.0';
+
 @Entry({ useSharedStorage: true })
 @Component
 struct Index {
@@ -22,9 +26,31 @@ struct Index {
   @State currentEngine: EngineKindName = 'Servo';
   @State engineBadge: string = 'Servo';
   @State metrics: ChromeMetrics = ChromeMetrics.fromWindow(0, 0);
+  /** Bumps when per-tab URLs change so tab titles re-render. */
+  @State tabTitleTick: number = 0;
   private nextTabId: number = 1;
   private tabEngines: TabEngineMap = new TabEngineMap();
   private arkSessions: ArkWebSessionStore = new ArkWebSessionStore();
+  private tabUrls: Map<number, string> = new Map();
+
+  private setTabUrl(id: number, url: string): void {
+    this.tabUrls.set(id, url);
+    this.tabTitleTick += 1;
+  }
+
+  private tabLabel(id: number): string {
+    const url = this.tabUrls.get(id) ?? '';
+    if (url.length === 0 || url === 'about:blank') {
+      return 'Новая вкладка';
+    }
+    // Prefer host for Firefox-like short titles (e.g. servo.org).
+    const noScheme = url.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
+    const host = noScheme.split('/')[0].split('?')[0].split('#')[0];
+    if (host.length > 0) {
+      return host;
+    }
+    return url.length > 28 ? url.substring(0, 27) + '…' : url;
+  }
 
   private refreshMetrics(widthVp?: number, heightVp?: number): void {
     let w = widthVp ?? 0;
@@ -60,7 +86,7 @@ struct Index {
       (request.includes(".") || request === "localhost" || request.startsWith("localhost:"))) {
       return "https://" + request
     }
-    return "https://duckduckgo.com/html/?q=" + encodeURIComponent(request)
+    return "https://www.google.com/search?q=" + encodeURIComponent(request)
   }
 
   private notifyNativeEngine(kind: EngineKindName): void {
@@ -88,6 +114,7 @@ struct Index {
     }
     this.urlToLoad = target
     this.committedUrl = target
+    this.setTabUrl(this.currentId, target)
     if (isArkWeb(this.currentEngine)) {
       this.activeArkSession().load(target);
     } else {
@@ -140,16 +167,37 @@ struct Index {
 
   private closeTab(id: number): void {
     const index = this.tablist.indexOf(id)
-    if (index < 0 || this.tablist.length <= 1) {
+    if (index < 0) {
+      return
+    }
+    // Closing the last tab opens a fresh one (Firefox-style), instead of an empty strip.
+    if (this.tablist.length <= 1) {
+      this.tabEngines.remove(id);
+      this.arkSessions.remove(id);
+      this.tabUrls.delete(id);
+      servoshell.closeWindow(id)
+      const newId = this.nextTabId++
+      this.tablist = [newId]
+      this.tabEngines.set(newId, 'Servo');
+      this.currentId = newId
+      this.urlToLoad = ''
+      this.committedUrl = ''
+      this.setTabUrl(newId, '')
+      this.refreshEngineChrome();
       return
     }
     const wasActive = this.currentId === id
     this.tablist.splice(index, 1)
     this.tabEngines.remove(id);
     this.arkSessions.remove(id);
+    this.tabUrls.delete(id);
+    this.tabTitleTick += 1;
     if (wasActive) {
       const nextIndex = index < this.tablist.length ? index : this.tablist.length - 1
       this.currentId = this.tablist[nextIndex]
+      const nextUrl = this.tabUrls.get(this.currentId) ?? ''
+      this.urlToLoad = nextUrl
+      this.committedUrl = nextUrl
       this.refreshEngineChrome();
       if (isServo(this.currentEngine)) {
         servoshell.focusWindow(this.currentId)
@@ -160,10 +208,36 @@ struct Index {
 
   private openTab(): void {
     const newId = this.nextTabId++
-    this.tablist.push(newId)
+    this.tablist = this.tablist.concat([newId])
     this.tabEngines.set(newId, 'Servo');
     this.currentId = newId
+    this.urlToLoad = ''
+    this.committedUrl = ''
+    this.setTabUrl(newId, '')
     this.refreshEngineChrome();
+  }
+
+  private selectTab(id: number): void {
+    if (this.currentId === id) {
+      return
+    }
+    this.currentId = id
+    const url = this.tabUrls.get(id) ?? ''
+    this.urlToLoad = url
+    this.committedUrl = url
+    this.refreshEngineChrome();
+    if (isServo(this.currentEngine)) {
+      servoshell.focusWindow(id)
+    }
+  }
+
+  /** Shrink tabs in windowed / split mode so the + button stays on-screen. */
+  private tabStripTabWidth(): number {
+    const plusReserve = this.metrics.newTabButtonSize + this.metrics.chromePadH * 2 + 36;
+    const available = Math.max(160, this.metrics.widthVp - plusReserve);
+    const n = Math.max(1, this.tablist.length);
+    const perTab = Math.floor(available / n) - this.metrics.tabListSpace;
+    return Math.min(this.metrics.tabWidth, Math.max(132, perTab));
   }
 
   @Builder
@@ -193,42 +267,38 @@ struct Index {
   @Builder
   tabBuilder(id: number) {
     Row() {
-      Text($r('app.string.tab_title'))
+      // tabTitleTick keeps titles reactive when per-tab URLs update.
+      Text(this.tabLabel(id) + (this.tabTitleTick >= 0 ? '' : ''))
         .fontSize(this.metrics.tabTitleFont)
         .fontColor(this.currentId === id ? $r('app.color.chrome_text') : $r('app.color.chrome_icon'))
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
-        .margin({ left: 14, right: 4 })
-      if (this.tablist.length > 1) {
-        Button($r('app.string.btn_close_tab'))
-          .type(ButtonType.Normal)
-          .fontSize(this.metrics.tabTitleFont + 1)
-          .fontColor($r('app.color.chrome_icon'))
-          .fontWeight(FontWeight.Medium)
-          .width(this.metrics.closeTabSize)
-          .height(this.metrics.closeTabSize)
-          .borderRadius(this.metrics.closeTabSize / 2)
-          .backgroundColor(Color.Transparent)
-          .margin({ right: 8 })
-          .accessibilityText($r('app.string.a11y_close_tab'))
-          .onClick(() => {
-            this.closeTab(id)
-          })
-      }
+        .margin({ left: 12, right: 4 })
+        .onClick(() => {
+          this.selectTab(id)
+        })
+      // Explicit × (Firefox-style); keep hit target large and high-contrast.
+      Text('×')
+        .fontSize(this.metrics.tabTitleFont + 6)
+        .fontColor($r('app.color.chrome_text'))
+        .fontWeight(FontWeight.Medium)
+        .width(this.metrics.closeTabSize)
+        .height(this.metrics.closeTabSize)
+        .textAlign(TextAlign.Center)
+        .borderRadius(this.metrics.closeTabSize / 2)
+        .backgroundColor($r('app.color.chrome_hover'))
+        .margin({ right: 8 })
+        .accessibilityText($r('app.string.a11y_close_tab'))
+        .onClick(() => {
+          this.closeTab(id)
+        })
     }
-    .width(this.metrics.tabWidth)
+    .width(this.tabStripTabWidth())
     .height(this.metrics.tabHeight)
     .backgroundColor(this.currentId === id ? $r('app.color.chrome_toolbar') : Color.Transparent)
     .borderRadius({ topLeft: 12, topRight: 12, bottomLeft: 0, bottomRight: 0 })
     .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.currentId = id
-      this.refreshEngineChrome();
-      if (isServo(this.currentEngine)) {
-        servoshell.focusWindow(id)
-      }
-    })
   }
 
   aboutToAppear(): void {
@@ -242,6 +312,7 @@ struct Index {
       if (isServo(this.tabEngines.get(this.currentId))) {
         this.urlToLoad = new_url
         this.committedUrl = new_url
+        this.setTabUrl(this.currentId, new_url)
       }
     })
     const promptAction = this.getUIContext().getPromptAction();
@@ -278,17 +349,21 @@ struct Index {
         .scrollBar(BarState.Off)
         .height(this.metrics.tabStripHeight)
         .layoutWeight(1)
+        .constraintSize({ minWidth: 80 })
 
-        Button($r('app.string.btn_new_tab'))
-          .type(ButtonType.Normal)
-          .fontSize(this.metrics.navButtonFont + 2)
-          .fontColor($r('app.color.chrome_icon'))
-          .fontWeight(FontWeight.Medium)
+        // Pinned Firefox-style + ; high contrast so it stays visible in freeform windows.
+        Text('+')
+          .fontSize(this.metrics.navButtonFont + 4)
+          .fontColor($r('app.color.chrome_text'))
+          .fontWeight(FontWeight.Bold)
           .width(this.metrics.newTabButtonSize)
           .height(this.metrics.newTabButtonSize)
+          .textAlign(TextAlign.Center)
           .borderRadius(this.metrics.newTabButtonSize / 2)
-          .backgroundColor(Color.Transparent)
-          .margin({ left: 6, right: 6, bottom: 4 })
+          .backgroundColor($r('app.color.chrome_toolbar'))
+          .border({ width: 1, color: $r('app.color.chrome_separator') })
+          .margin({ left: 8, right: 10 })
+          .flexShrink(0)
           .accessibilityText($r('app.string.a11y_new_tab'))
           .onClick(() => {
             this.openTab()
@@ -296,9 +371,14 @@ struct Index {
       }
       .width('100%')
       .height(this.metrics.tabStripHeight)
-      .padding({ left: this.metrics.chromePadH, top: this.metrics.chromePadV })
+      .padding({
+        left: this.metrics.chromePadH,
+        right: this.metrics.chromePadH,
+        top: 4,
+        bottom: 4
+      })
       .backgroundColor($r('app.color.chrome_tab_strip'))
-      .alignItems(VerticalAlign.Bottom)
+      .alignItems(VerticalAlign.Center)
 
       Row() {
         this.navButton($r('app.string.btn_back'), $r('app.string.a11y_back'), 0)
@@ -382,14 +462,23 @@ struct Index {
           })
             .width('100%')
             .height('100%')
+            .userAgent(DESKTOP_USER_AGENT)
             .visibility(
               (this.currentId === item && isArkWeb(this.currentEngine)) ?
                 Visibility.Visible :
                 Visibility.Hidden
             )
+            .onControllerAttached(() => {
+              try {
+                this.arkSessions.getOrCreate(item).controller.setCustomUserAgent(DESKTOP_USER_AGENT);
+              } catch (e) {
+                console.warn(`setCustomUserAgent failed: ${String(e)}`);
+              }
+            })
             .onPageBegin((event) => {
               if (event && this.currentId === item && isArkWeb(this.currentEngine)) {
                 this.urlToLoad = event.url;
+                this.setTabUrl(item, event.url);
               }
             })
             .onPageEnd((event) => {
@@ -398,6 +487,7 @@ struct Index {
                 this.committedUrl = event.url;
                 this.arkSessions.getOrCreate(item).url = event.url;
                 this.arkSessions.getOrCreate(item).syncHistory();
+                this.setTabUrl(item, event.url);
               }
             })
             .onErrorReceive((_event) => {

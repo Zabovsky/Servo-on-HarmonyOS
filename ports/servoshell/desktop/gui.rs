@@ -401,7 +401,7 @@ impl Gui {
         position.y < self.toolbar_height.get()
     }
 
-    /// Draws a nightTab-styled tab: text only, square, no favicon, no close button.
+    /// Draws a Firefox-style tab: title + close button (middle-click also closes).
     fn browser_tab(
         ui: &mut egui::Ui,
         window: &ServoShellWindow,
@@ -433,11 +433,12 @@ impl Gui {
             palette.tab_text
         };
 
+        const CLOSE_BTN_WIDTH: f32 = 22.0;
         let mut tab_frame = egui::Frame::NONE
             .corner_radius(egui::CornerRadius::same(0))
-            .inner_margin(egui::Margin::symmetric(14, 4))
+            .inner_margin(egui::Margin::symmetric(8, 4))
             .begin(ui);
-        let content_width = (width - 28.0).max(32.0);
+        let content_width = (width - 16.0).max(48.0);
         tab_frame.content_ui.set_width(content_width);
         tab_frame.content_ui.set_min_height(TAB_HEIGHT - 8.0);
         {
@@ -453,11 +454,12 @@ impl Gui {
             visuals.widgets.hovered.expansion = 0.0;
         }
 
-        let max_chars = ((content_width / 7.5).floor() as usize).clamp(1, 24);
+        let title_width = (content_width - CLOSE_BTN_WIDTH - 4.0).max(24.0);
+        let max_chars = ((title_width / 7.5).floor() as usize).clamp(1, 24);
         let tab = tab_frame
             .content_ui
             .add_sized(
-                egui::vec2(content_width, 18.0),
+                egui::vec2(title_width, 18.0),
                 Button::selectable(
                     active,
                     egui::RichText::new(truncate_with_ellipsis(&label, max_chars))
@@ -470,7 +472,19 @@ impl Gui {
                 ui.label(&label);
             });
 
-        if tab.middle_clicked() {
+        let close_button = tab_frame.content_ui.add_sized(
+            egui::vec2(CLOSE_BTN_WIDTH, 18.0),
+            Button::new(
+                egui::RichText::new("×")
+                    .size(14.0)
+                    .color(if active { palette.text } else { palette.tab_text }),
+            )
+            .fill(egui::Color32::TRANSPARENT)
+            .frame(false),
+        )
+        .on_hover_text("Close tab");
+
+        if close_button.clicked() || close_button.middle_clicked() || tab.middle_clicked() {
             window.queue_user_interface_command(UserInterfaceCommand::CloseWebView(webview.id()));
         } else if !active && tab.clicked() {
             window.activate_webview(webview.id());
@@ -479,7 +493,7 @@ impl Gui {
         let response = tab_frame.allocate_space(ui);
         tab_frame.frame.fill = if active {
             palette.toolbar
-        } else if tab.hovered() || response.hovered() {
+        } else if tab.hovered() || close_button.hovered() || response.hovered() {
             palette.tab_hover
         } else {
             egui::Color32::TRANSPARENT
@@ -520,7 +534,7 @@ impl Gui {
             if !headed_window.is_fullscreen_from_document() {
                 let palette = BrowserPalette::nighttab();
 
-                // nightTab tab strip: no new-tab button (Ctrl+T / double-click).
+                // Firefox-style tab strip: closable tabs + new-tab button (Ctrl+T / Ctrl+W too).
                 let tab_strip = egui::Frame::NONE.fill(palette.tab_strip);
                 Panel::top("tabs")
                     .exact_height(TAB_HEIGHT)
@@ -532,9 +546,9 @@ impl Gui {
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             let webviews = window.webviews();
                             let count = webviews.len().max(1) as f32;
-                            // Leave a clickable gutter for new-tab (chrome hides the + button).
-                            let gutter = 48.0;
-                            let viewport_width = (ui.available_width() - gutter).max(TAB_MIN_WIDTH);
+                            const NEW_TAB_BTN: f32 = 32.0;
+                            let viewport_width =
+                                (ui.available_width() - NEW_TAB_BTN).max(TAB_MIN_WIDTH);
                             let tab_width =
                                 (viewport_width / count).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH);
                             egui::ScrollArea::horizontal()
@@ -547,12 +561,19 @@ impl Gui {
                                         Self::browser_tab(ui, window, webview, tab_width);
                                     }
                                 });
-                            let (_rect, gutter_response) = ui.allocate_exact_size(
-                                egui::vec2(ui.available_width().max(gutter), TAB_HEIGHT),
-                                egui::Sense::click(),
-                            );
-                            // Double-click empty gutter → new tab (Ctrl+T also works).
-                            if gutter_response.double_clicked() {
+                            let new_tab_button = ui
+                                .add_sized(
+                                    egui::vec2(NEW_TAB_BTN, TAB_HEIGHT),
+                                    Button::new(
+                                        egui::RichText::new("+")
+                                            .size(16.0)
+                                            .color(palette.icon),
+                                    )
+                                    .fill(egui::Color32::TRANSPARENT)
+                                    .frame(false),
+                                )
+                                .on_hover_text("New tab (Ctrl+T)");
+                            if new_tab_button.clicked() {
                                 window.queue_user_interface_command(
                                     UserInterfaceCommand::NewWebView,
                                 );

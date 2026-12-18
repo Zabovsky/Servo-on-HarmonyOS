@@ -217,17 +217,41 @@ def get_target_dir() -> str:
     return os.environ.get("CARGO_TARGET_DIR", os.path.join(SERVO_ROOT, "target"))
 
 
+def which_hdc() -> pathlib.Path:
+    """Resolve hdc for OHOS install / device helpers.
+
+    Prefer PATH (Set-DevEcoEnv). Do not assume OHOS_SDK_NATIVE/../toolchains —
+    this machine keeps a native-only copy at C:\\ohos-sdk\\native without hdc.
+    """
+    hdc_path = shutil.which("hdc")
+    if hdc_path:
+        return pathlib.Path(hdc_path).resolve()
+
+    candidates: list[str] = []
+    ohos_sdk_native = os.getenv("OHOS_SDK_NATIVE")
+    if ohos_sdk_native:
+        candidates.append(os.path.join(ohos_sdk_native, "..", "toolchains", "hdc"))
+        candidates.append(os.path.join(ohos_sdk_native, "toolchains", "hdc"))
+    deveco = os.getenv("DEVECO_SDK_HOME")
+    if deveco:
+        candidates.append(os.path.join(deveco, "default", "openharmony", "toolchains", "hdc"))
+
+    for candidate in candidates:
+        for name in (candidate, candidate + ".exe"):
+            p = pathlib.Path(name)
+            if p.is_file():
+                return p.resolve()
+
+    raise FileNotFoundError(
+        "hdc not found. Run support/openharmony/Set-DevEcoEnv.ps1 so hdc is on PATH, "
+        "or set DEVECO_SDK_HOME to the DevEco SDK root."
+    )
+
+
 class HarmonyDeviceConnector:
     @staticmethod
     def _which_hdc() -> pathlib.Path:
-        hdc_path = shutil.which("hdc")
-        if hdc_path is None:
-            ohos_sdk_native = os.getenv("OHOS_SDK_NATIVE")
-            assert ohos_sdk_native, "hdc not found in PATH and OHOS_SDK_NATIVE not set."
-            hdc_path = os.path.join(ohos_sdk_native, "../", "toolchains", "hdc")
-            assert pathlib.Path(hdc_path).exists()
-        hdc_path = pathlib.Path(hdc_path).resolve()
-        return hdc_path
+        return which_hdc()
 
     def __init__(self) -> None:
         self.hdc_path = self._which_hdc()

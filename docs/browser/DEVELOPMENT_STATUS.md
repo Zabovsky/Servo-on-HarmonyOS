@@ -95,7 +95,9 @@ More: [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
 | Signing `hos` for MatePad | Bootstrap | `signing-configs.json` has `hos` + `signing/material` cipher dir (copied from `~/.ohos/config/material` for SignHap decrypt). Currently OpenHarmony debug materials — re-run DevEco Automatic Signing on MatePad, then `signing/New-SigningConfigs.ps1 -RestoreBuildProfile` for device-bound HarmonyOS certs |
 | `SERVO_OHOS_SIGNING_CONFIG` | OK | User env → `support/openharmony/signing/signing-configs.json` |
 | Native `libservoshell.so` | Present under `entry/libs/arm64-v8a/` | Re-package via `Build-Ohos.ps1` (no `-Bootstrap` by default). Full MatePad smoke still pending |
-| MatePad install smoke | Not yet | Device seen via `hdc` as `5XK0226719000074`; **no support claim** until smoke |
+| HAP package | OK (2026-12-18) | `servoshell-default-signed.hap` via `product=harmonyos` / SignHap |
+| MatePad `hdc install` | OK (2026-12-18) | Device `5XK0226719000074` — `install bundle successfully` for signed HAP |
+| MatePad UI smoke | Not yet | Open the app on device and record launch / chrome / engine switch. **no support claim** until smoke |
 
 See [BUILD_HARMONY.md](BUILD_HARMONY.md).
 
