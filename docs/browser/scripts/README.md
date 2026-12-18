@@ -13,7 +13,9 @@ docs\browser\scripts\build.bat windows
 docs\browser\scripts\build.bat ohos
 ```
 
-Shortcuts: `build-windows.bat`, `build-ohos.bat`.
+Shortcuts: `build-windows.bat`, `build-ohos.bat` (prefer these for Explorer double-click).
+
+`build.bat` with **no** target shows a menu and keeps the window open (double-click used to flash usage and close). Set `SERVO_BUILD_NO_PAUSE=1` to skip the end pause in automation.
 
 PowerShell directly:
 

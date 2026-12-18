@@ -35,7 +35,8 @@ export default class EntryAbility extends UIAbility {
       hilog.warn(0xE0C3, "Servo EntryAbility", "Product layout prep failed: %{public}s", String(e));
     }
 
-    let uri: string = want.uri || "https://www.google.com"
+    // Default startpage: nightTab (bookmarks + customize), same as desktop new tab.
+    let uri: string = want.uri || "servo:newtab"
     let params: string[] = []
     if (typeof want.parameters !== "undefined") {
       Object.entries(want.parameters).forEach((entry) => {

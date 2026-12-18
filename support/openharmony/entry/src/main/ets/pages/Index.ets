@@ -15,6 +15,9 @@ import { ArkWebSessionStore, TabEngineMap } from '../engine/ArkWebSession';
 const DESKTOP_USER_AGENT: string =
   'Mozilla/5.0 (X11; Linux aarch64; rv:153.0) Servo/0.0.1 Firefox/153.0';
 
+/** nightTab startpage: bookmarks + customization (same as desktop Ctrl+T). */
+const NEW_TAB_URL: string = 'servo:newtab';
+
 @Entry({ useSharedStorage: true })
 @Component
 struct Index {
@@ -40,7 +43,8 @@ struct Index {
 
   private tabLabel(id: number): string {
     const url = this.tabUrls.get(id) ?? '';
-    if (url.length === 0 || url === 'about:blank') {
+    if (url.length === 0 || url === 'about:blank' ||
+      url.startsWith('servo:newtab') || url.indexOf('nighttab/') >= 0) {
       return 'Новая вкладка';
     }
     // Prefer host for Firefox-like short titles (e.g. servo.org).
@@ -50,6 +54,33 @@ struct Index {
       return host;
     }
     return url.length > 28 ? url.substring(0, 27) + '…' : url;
+  }
+
+  /** Load nightTab bookmarks page into a Servo tab (retries until XComponent is ready). */
+  private openNewTabPage(tabId: number): void {
+    this.urlToLoad = NEW_TAB_URL;
+    this.committedUrl = NEW_TAB_URL;
+    this.setTabUrl(tabId, NEW_TAB_URL);
+    const tryLoad = (left: number): void => {
+      if (this.currentId !== tabId || !isServo(this.tabEngines.get(tabId))) {
+        return;
+      }
+      try {
+        servoshell.focusWindow(tabId);
+        servoshell.loadURL(NEW_TAB_URL);
+      } catch (e) {
+        if (left > 0) {
+          setTimeout((): void => {
+            tryLoad(left - 1);
+          }, 120);
+        } else {
+          console.warn(`openNewTabPage failed: ${String(e)}`);
+        }
+      }
+    };
+    setTimeout((): void => {
+      tryLoad(8);
+    }, 40);
   }
 
   private refreshMetrics(widthVp?: number, heightVp?: number): void {
@@ -180,10 +211,8 @@ struct Index {
       this.tablist = [newId]
       this.tabEngines.set(newId, 'Servo');
       this.currentId = newId
-      this.urlToLoad = ''
-      this.committedUrl = ''
-      this.setTabUrl(newId, '')
       this.refreshEngineChrome();
+      this.openNewTabPage(newId);
       return
     }
     const wasActive = this.currentId === id
@@ -211,10 +240,9 @@ struct Index {
     this.tablist = this.tablist.concat([newId])
     this.tabEngines.set(newId, 'Servo');
     this.currentId = newId
-    this.urlToLoad = ''
-    this.committedUrl = ''
-    this.setTabUrl(newId, '')
     this.refreshEngineChrome();
+    // Same as desktop Ctrl+T: nightTab with bookmarks / customize.
+    this.openNewTabPage(newId);
   }
 
   private selectTab(id: number): void {
