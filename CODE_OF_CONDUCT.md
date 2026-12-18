@@ -1,3 +1,15 @@
+# Code of Conduct / Кодекс поведения
+
+## English
+
+This fork follows the Servo Project code of conduct (Rust Code of Conduct with Servo-specific venues and contacts). Upstream text below.
+
+## Русский
+
+Этот форк следует кодексу поведения проекта Servo (Code of Conduct Rust с площадками и контактами Servo). Официальный текст ниже на английском.
+
+---
+
 # Code of Conduct
 
 The Servo Project follows the [**Rust Code of Conduct**](https://www.rust-lang.org/policies/code-of-conduct), with the differences below.
@@ -10,4 +22,3 @@ If you are subject to or witness unacceptable behavior, or have any other concer
 * Manuel Rego Casasnovas (he/him) <rego@igalia.com>
 
 *Note: If you modify this file, please keep this file in sync with <https://servo.org/coc/>.*
-

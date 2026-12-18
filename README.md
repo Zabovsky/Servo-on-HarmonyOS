@@ -1,30 +1,63 @@
-# The Servo Parallel Browser Engine Project
+# Multi-engine browser on Servo / Многодвижковый браузер на Servo
 
-Servo is a prototype web browser engine written in the
-[Rust](https://github.com/rust-lang/rust) language. It is currently developed on
-64-bit macOS, 64-bit Linux, 64-bit Windows, 64-bit OpenHarmony, and Android.
+## English
 
-Servo welcomes contribution from everyone. Check out:
+This repository is a **[Servo](https://servo.org/) fork** with a product layer: lazy engines, per-tab switching, optional local AI, and offline translation. Upstream Servo remains the engine core; product code lives under [`browser/`](browser/), HarmonyOS HAP under [`support/openharmony`](support/openharmony).
 
-- The [Servo Book](https://book.servo.org) for documentation
-- [servo.org](https://servo.org/) for news and guides
+**Engines:** Servo first; on HarmonyOS, ArkWeb as fallback. No Chromium/WebView2 product path.
 
-Coordination of Servo development happens:
-- Here in the Github Issues
-- On the [Servo Zulip](https://servo.zulipchat.com/)
-- In video calls advertised in the [Servo Project](https://github.com/servo/project/issues) repo.
+| Doc | Link |
+|-----|------|
+| Product overview | [docs/browser/README.md](docs/browser/README.md) |
+| Architecture / roadmap / status | [docs/browser/](docs/browser/) |
+| Agent notes | [AGENTS.md](AGENTS.md) |
+| Build (Phase 5) | [docs/browser/scripts/build.bat](docs/browser/scripts/build.bat) (`windows` / `ohos`) |
 
-## Getting started
+**Community files:** [Code of conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE) (MPL-2.0) · [Security](SECURITY.md)
 
-For more detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
+## Русский
+
+Это **форк [Servo](https://servo.org/)** с продуктовым слоем: ленивые движки, переключение по вкладкам, опциональный локальный ИИ и офлайн-перевод. Ядро движка — upstream Servo; код продукта — [`browser/`](browser/), HarmonyOS HAP — [`support/openharmony`](support/openharmony).
+
+**Движки:** сначала Servo; на HarmonyOS запасной путь — ArkWeb. Без Chromium/WebView2 в продукте.
+
+| Документ | Ссылка |
+|----------|--------|
+| Обзор продукта | [docs/browser/README.md](docs/browser/README.md) |
+| Архитектура / план / статус | [docs/browser/](docs/browser/) |
+| Заметки для агентов | [AGENTS.md](AGENTS.md) |
+| Сборка (фаза 5) | [docs/browser/scripts/build.bat](docs/browser/scripts/build.bat) (`windows` / `ohos`) |
+
+**Сообщество:** [Кодекс поведения](CODE_OF_CONDUCT.md) · [Участие](CONTRIBUTING.md) · [Лицензия](LICENSE) (MPL-2.0) · [Безопасность](SECURITY.md)
+
+---
+
+# Upstream Servo (engine)
+
+Servo is a prototype web browser engine written in
+[Rust](https://github.com/rust-lang/rust). It is developed on 64-bit macOS,
+64-bit Linux, 64-bit Windows, 64-bit OpenHarmony, and Android.
+
+- [Servo Book](https://book.servo.org)
+- [servo.org](https://servo.org/)
+- [Servo Zulip](https://servo.zulipchat.com/)
+
+## Getting started (upstream)
+
+For detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
 
 [Getting the Code]: https://book.servo.org/building/getting-the-code.html
 [Building Servo]: https://book.servo.org/building/building.html
 
+For **this fork’s** Windows / Harmony product builds, prefer
+[docs/browser/BUILD_WINDOWS.md](docs/browser/BUILD_WINDOWS.md),
+[docs/browser/BUILD_HARMONY.md](docs/browser/BUILD_HARMONY.md), and
+[docs/browser/scripts/README.md](docs/browser/scripts/README.md).
+
 ### macOS
 
 - Download and install [Xcode](https://developer.apple.com/xcode/) and [`brew`](https://brew.sh/).
-- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh` 
+- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `./mach bootstrap`
@@ -37,7 +70,7 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - Debian, Ubuntu: `sudo apt install curl`
   - Fedora: `sudo dnf install curl`
   - Gentoo: `sudo emerge net-misc/curl`
-- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh` 
+- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `./mach bootstrap`
@@ -87,5 +120,6 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - `OHOS_BASE_SDK_HOME` (Required when targeting `OpenHarmony`)
   - `OHOS_SDK_NATIVE` (e.g. `${DEVECO_SDK_HOME}/default/openharmony/native` or `${OHOS_BASE_SDK_HOME}/${API_VERSION}/native`)
   - `SERVO_OHOS_SIGNING_CONFIG`: Path to json file containing a valid signing configuration for the demo app.
-- Review the detailed instructions at [Building for OpenHarmony].
+- Review the detailed instructions at [Building for OpenHarmony](https://book.servo.org/building/building.html).
 - The target distribution can be modified by passing `--flavor=<default|harmonyos>` to `mach <build|package|install>`.
+- For this fork’s Harmony product path, see [docs/browser/BUILD_HARMONY.md](docs/browser/BUILD_HARMONY.md).
