@@ -8,6 +8,7 @@
 # except according to those terms.
 
 import gzip
+import json
 import os
 import os.path as path
 import random
@@ -66,6 +67,39 @@ def check_call_with_randomized_backoff(args: list[str], retries: int) -> int:
         print(f"Running {args} failed with {e.returncode}. Trying again in {sleep_time}s")
         time.sleep(sleep_time)
         return check_call_with_randomized_backoff(args, retries - 1)
+
+
+def inject_ohos_signing_configs(ohos_target_dir: str, env: dict) -> None:
+    """Merge SERVO_OHOS_SIGNING_CONFIG into the packaged build-profile.json5.
+
+    Avoids custom hvigor plugins / getNode hooks that break on current DevEco
+    (00302013 root node / findNodeByKeyBFS) when @ohos/hvigor is duplicated.
+    """
+    signing_path = env.get("SERVO_OHOS_SIGNING_CONFIG")
+    profile_path = path.join(ohos_target_dir, "build-profile.json5")
+    if not signing_path:
+        print("SERVO_OHOS_SIGNING_CONFIG not set; leaving build-profile.json5 unchanged.")
+        return
+    if not path.isfile(signing_path):
+        raise FileNotFoundError(f"SERVO_OHOS_SIGNING_CONFIG does not exist: {signing_path}")
+    if not path.isfile(profile_path):
+        raise FileNotFoundError(f"Missing packaged build profile: {profile_path}")
+
+    with open(signing_path, encoding="utf-8") as fh:
+        signing_configs = json.load(fh)
+    base = path.dirname(path.abspath(signing_path))
+    for config in signing_configs:
+        material = config["material"]
+        for key in ("certpath", "profile", "storeFile"):
+            material[key] = path.abspath(path.join(base, material[key]))
+
+    with open(profile_path, encoding="utf-8") as fh:
+        profile = json.load(fh)
+    profile.setdefault("app", {})["signingConfigs"] = signing_configs
+    with open(profile_path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(profile, fh, indent=2)
+        fh.write("\n")
+    print(f"Injected signingConfigs from {signing_path} into {profile_path}")
 
 
 def copy_packaged_resources(top_dir: str, destination: str) -> None:
@@ -220,9 +254,22 @@ class PackageCommands(CommandBase):
             if path.exists(ohos_target_dir):
                 print("Cleaning up from previous packaging")
                 delete(ohos_target_dir)
-            shutil.copytree(ohos_app_dir, ohos_target_dir)
+            # Never copy local node_modules/@ohos/hvigor* into the package tree —
+            # they shadow DevEco's hvigor and cause 00302013 / findNodeByKeyBFS.
+            shutil.copytree(
+                ohos_app_dir,
+                ohos_target_dir,
+                ignore=shutil.ignore_patterns(
+                    "node_modules",
+                    "oh_modules",
+                    ".hvigor",
+                    ".idea",
+                    "build",
+                ),
+            )
             resources_app_dir = path.join(ohos_target_dir, "AppScope", "resources", "resfile", "servo")
             copy_packaged_resources(self.get_top_dir(), str(resources_app_dir))
+            inject_ohos_signing_configs(ohos_target_dir, env)
 
             # Map non-debug profiles to 'release' buildMode HAP.
             if build_type.is_custom():

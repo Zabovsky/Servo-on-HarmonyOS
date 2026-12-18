@@ -24,7 +24,7 @@ That writes `signing-configs.json` (and local material copies) and strips secret
 $env:SERVO_OHOS_SIGNING_CONFIG = "G:\Prodjekt\servo\support\openharmony\signing\signing-configs.json"
 ```
 
-`Set-DevEcoEnv.ps1 -Persist` sets this when the file exists. Servo’s root `hvigorfile.ts` loads `SERVO_OHOS_SIGNING_CONFIG` at package time.
+`Set-DevEcoEnv.ps1 -Persist` sets this when the file exists. `mach package --ohos` merges this JSON into the packaged `build-profile.json5` before hvigor runs (no custom hvigor plugins).
 
 ## Bootstrap without device-bound HarmonyOS certs
 

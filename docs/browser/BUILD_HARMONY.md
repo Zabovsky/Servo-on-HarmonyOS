@@ -73,7 +73,7 @@ cd G:\Prodjekt\servo\support\openharmony
 . .\Set-DevEcoEnv.ps1 -Persist
 ```
 
-That writes `signing/signing-configs.json` (and local material copies) and keeps secrets out of `build-profile.json5`. Servo’s `hvigorfile.ts` loads `SERVO_OHOS_SIGNING_CONFIG` at package time.
+That writes `signing/signing-configs.json` (and local material copies) and keeps secrets out of the committed `build-profile.json5`. `mach package --ohos` injects signing into the *packaged* copy of `build-profile.json5` from `SERVO_OHOS_SIGNING_CONFIG` (stock hvigorfiles — no `getNode` / custom plugins).
 
 Template: `signing/signing-configs.example.json`.
 

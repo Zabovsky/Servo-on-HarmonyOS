@@ -91,7 +91,7 @@ More: [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
 | `local.properties` `sdk.dir` | OK | Written by Set-DevEcoEnv → DevEco SDK |
 | ohpm install | OK | `hypium` removed from `oh-package.json5`; no `cmc.centralrepo.rnd.huawei.com` lock URL |
 | Sync `product=harmonyos` | OK | `hvigorw --sync -p product=harmonyos` exit 0 (2026-12-18) |
-| HAP products | MatePad-only | `build-profile.json5` has **`harmonyos` only** (OpenHarmony `default` / ohosTest / x86_64 / phone deviceTypes removed). Root/entry `hvigorfile.ts` use plugin `apply()` (no top-level `getNode` — fixes DevEco `findNodeByKeyBFS`) |
+| HAP products | MatePad-only | `build-profile.json5` has **`harmonyos` only**. Stock hvigorfiles; signing injected by `mach package` from `SERVO_OHOS_SIGNING_CONFIG`. Do not keep `@ohos/hvigor*` under `support/openharmony/node_modules` (DevEco 00302013) |
 | Signing `hos` for MatePad | Bootstrap | `signing-configs.json` has `hos`; currently OpenHarmony debug materials. Re-run Automatic Signing in DevEco on MatePad, then `signing/New-SigningConfigs.ps1 -RestoreBuildProfile` for device-bound HarmonyOS certs |
 | `SERVO_OHOS_SIGNING_CONFIG` | OK | User env → `support/openharmony/signing/signing-configs.json` |
 | Native `libservoshell.so` | Present under `entry/libs/arm64-v8a/` | Re-package via `Build-Ohos.ps1` (no `-Bootstrap` by default). Full MatePad smoke still pending |

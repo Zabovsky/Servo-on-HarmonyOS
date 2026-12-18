@@ -1,47 +1,11 @@
-import { appTasks, OhosAppContext, OhosPluginId } from '@ohos/hvigor-ohos-plugin';
-import { HvigorNode, HvigorPlugin } from '@ohos/hvigor';
-import * as fs from 'fs';
-import * as path from 'path';
+import { appTasks } from '@ohos/hvigor-ohos-plugin';
 
-// Do not call getNode(__filename) at module top level — newer DevEco/hvigor
-// evaluates this file before _hvigorNodeTree exists (findNodeByKeyBFS crash).
-// Inject via plugin.apply(node) instead.
-function injectSigningConfig(): HvigorPlugin {
-    return {
-        pluginId: 'servoInjectSigningConfig',
-        apply(node: HvigorNode) {
-            node.afterNodeEvaluate((evaluatedNode: HvigorNode) => {
-                const appContext = evaluatedNode.getContext(OhosPluginId.OHOS_APP_PLUGIN) as OhosAppContext;
-                if (!appContext) {
-                    return;
-                }
-                const buildProfileOpt = appContext.getBuildProfileOpt();
-                const signingConfigsPath = process.env['SERVO_OHOS_SIGNING_CONFIG'];
-                if (signingConfigsPath) {
-                    if (!fs.existsSync(signingConfigsPath)) {
-                        console.error('File referenced by SERVO_OHOS_SIGNING_CONFIG does not exist!');
-                        return;
-                    }
-                    const basePath = path.dirname(signingConfigsPath);
-                    const signingConfigs = JSON.parse(fs.readFileSync(signingConfigsPath, 'utf-8'));
-                    for (const config of signingConfigs) {
-                        config.material.certpath = path.resolve(basePath, config.material.certpath);
-                        config.material.profile = path.resolve(basePath, config.material.profile);
-                        config.material.storeFile = path.resolve(basePath, config.material.storeFile);
-                    }
-                    buildProfileOpt['app']['signingConfigs'] = signingConfigs;
-                } else {
-                    console.log(
-                        'Signing config not found in environment. hvigor will fallback to build-profile.json5.'
-                    );
-                }
-                appContext.setBuildProfileOpt(buildProfileOpt);
-            });
-        },
-    };
-}
-
+// Keep this file stock. Do not import @ohos/hvigor or call getNode/getRootNode —
+// that triggers DevEco 00302013 / findNodeByKeyBFS when a local node_modules
+// copy of hvigor shadows the IDE toolchain.
+// Signing is injected into build-profile.json5 by `mach package --ohos`
+// from SERVO_OHOS_SIGNING_CONFIG before hvigor runs.
 export default {
     system: appTasks /* Built-in plugin of Hvigor. It cannot be modified. */,
-    plugins: [injectSigningConfig()] /* Custom plugin to extend the functionality of Hvigor. */,
+    plugins: [] /* Custom plugin to extend the functionality of Hvigor. */,
 };
