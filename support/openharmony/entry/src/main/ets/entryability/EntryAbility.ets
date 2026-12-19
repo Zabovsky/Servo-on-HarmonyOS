@@ -22,20 +22,24 @@ export default class EntryAbility extends UIAbility {
     try {
       this.productLayout = ensureProductLayout(this.context.filesDir);
       this.init_params.setOrCreate('productRoot', this.productLayout.root);
-      try {
-        servoshell.notifyProductPaths(
-          this.productLayout.root,
-          this.productLayout.aiModels,
-          this.productLayout.translationPacks
-        );
-      } catch (e) {
-        hilog.warn(0xE0C3, "Servo EntryAbility", "notifyProductPaths unavailable yet: %{public}s", String(e));
+      if (typeof servoshell.notifyProductPaths === 'function') {
+        try {
+          servoshell.notifyProductPaths(
+            this.productLayout.root,
+            this.productLayout.aiModels,
+            this.productLayout.translationPacks
+          );
+        } catch (e) {
+          hilog.warn(0xE0C3, "Servo EntryAbility", "notifyProductPaths failed: %{public}s", String(e));
+        }
+      } else {
+        hilog.warn(0xE0C3, "Servo EntryAbility", "notifyProductPaths missing on libservoshell.so");
       }
     } catch (e) {
       hilog.warn(0xE0C3, "Servo EntryAbility", "Product layout prep failed: %{public}s", String(e));
     }
 
-    // Default startpage: nightTab (bookmarks + customize), same as desktop new tab.
+    // Default startpage: lightweight Chrome-like NTP, same as desktop new tab.
     let uri: string = want.uri || "servo:newtab"
     let params: string[] = []
     if (typeof want.parameters !== "undefined") {
@@ -79,6 +83,11 @@ export default class EntryAbility extends UIAbility {
       resourceDir: resource_dir,
       commandlineArgs: servoshell_params,
     }
+    if (typeof servoshell.initServo !== 'function') {
+      hilog.fatal(0xE0C3, "Servo EntryAbility",
+        "libservoshell.so initServo is not callable. Release builds must keep NAPI names in obfuscation-rules.txt.");
+      throw new Error("libservoshell.so initServo is not callable");
+    }
     servoshell.initServo(init_options)
   }
 
@@ -94,10 +103,10 @@ export default class EntryAbility extends UIAbility {
     windowStage.getMainWindow().then((win: window.Window) => {
       try {
         win.setWindowSystemBarProperties({
-          statusBarColor: '#F7F8FA',
-          navigationBarColor: '#F7F8FA',
-          statusBarContentColor: '#1B1F24',
-          navigationBarContentColor: '#1B1F24',
+          statusBarColor: '#1C1B22',
+          navigationBarColor: '#1C1B22',
+          statusBarContentColor: '#F9F9FA',
+          navigationBarContentColor: '#F9F9FA',
         });
       } catch (e) {
         hilog.warn(0xE0C3, "Servo EntryAbility", "setWindowSystemBarProperties: %{public}s", String(e));

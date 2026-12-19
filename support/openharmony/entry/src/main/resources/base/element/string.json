@@ -67,6 +67,10 @@
     {
       "name": "a11y_cycle_engine",
       "value": "Switch engine Servo or ArkWeb"
+    },
+    {
+      "name": "a11y_settings",
+      "value": "Settings"
     }
   ]
 }

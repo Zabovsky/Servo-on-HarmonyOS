@@ -29,7 +29,7 @@ PowerShell directly:
 | Target | Steps |
 |--------|--------|
 | `windows` | VS2022+LLVM env → optional `mach bootstrap -y` → `mach build -j 2` → headless smoke |
-| `ohos` | `Set-DevEcoEnv` + Windows host env → `build` / `package` / `install` `--ohos --flavor=harmonyos` (pass `-Bootstrap` only after SDK/toolchain changes) |
+| `ohos` | `Set-DevEcoEnv` + Windows host env → `build` / `package` / `install` `--ohos --release --flavor=harmonyos` (pass `-Bootstrap` only after SDK/toolchain changes) |
 
 OHOS requires `SERVO_OHOS_SIGNING_CONFIG` (see `support/openharmony/signing/README.md`). MatePad support must not be claimed until install + smoke are written into [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
 

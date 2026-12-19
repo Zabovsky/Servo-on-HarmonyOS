@@ -31,17 +31,31 @@ SCRIPT_PATH = os.path.abspath(os.path.dirname(__file__))
 SERVO_ROOT = os.path.abspath(os.path.join(SCRIPT_PATH, "..", ".."))
 
 
+def windows_extended_path(path: str) -> str:
+    """Return a `\\\\?\\` path so Win32 APIs can exceed MAX_PATH (260)."""
+    if path.startswith("\\\\?\\"):
+        return path
+    abs_path = os.path.abspath(path)
+    if abs_path.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + abs_path[2:]
+    return "\\\\?\\" + abs_path
+
+
 def remove_readonly(func: Callable[[str], None], path: str, _: Any) -> None:
     "Clear the readonly bit and reattempt the removal"
+    if sys.platform == "win32":
+        path = windows_extended_path(path)
     os.chmod(path, stat.S_IWRITE)
     func(path)
 
 
 def delete(path: str) -> None:
-    if os.path.isdir(path) and not os.path.islink(path):
-        shutil.rmtree(path, onerror=remove_readonly)
+    # Harmony hvigor caches nest past MAX_PATH; Win32 then reports WinError 3.
+    target = windows_extended_path(path) if sys.platform == "win32" else path
+    if os.path.isdir(target) and not os.path.islink(target):
+        shutil.rmtree(target, onerror=remove_readonly)
     else:
-        os.remove(path)
+        os.remove(target)
 
 
 def download(description: str, url: str, writer: BufferedIOBase, start_byte: int = 0) -> None:

@@ -2,59 +2,67 @@
   "color": [
     {
       "name": "start_window_background",
-      "value": "#F7F8FA"
+      "value": "#1C1B22"
     },
     {
       "name": "chrome_tab_strip",
-      "value": "#D5DAE2"
+      "value": "#1C1B22"
     },
     {
       "name": "chrome_toolbar",
-      "value": "#F7F8FA"
+      "value": "#2B2A33"
     },
     {
       "name": "chrome_omnibox",
-      "value": "#E6EAF0"
+      "value": "#1C1B22"
     },
     {
       "name": "chrome_omnibox_focus",
-      "value": "#FFFFFF"
+      "value": "#16151C"
     },
     {
       "name": "chrome_icon",
-      "value": "#5A6570"
+      "value": "#BFBFC6"
     },
     {
       "name": "chrome_text",
-      "value": "#1B1F24"
+      "value": "#F9F9FA"
     },
     {
       "name": "chrome_hover",
-      "value": "#E0E5EB"
+      "value": "#3A3944"
     },
     {
       "name": "chrome_accent",
-      "value": "#E34F26"
+      "value": "#00DDFF"
     },
     {
       "name": "chrome_accent_soft",
-      "value": "#FFE6DE"
+      "value": "#2A2932"
     },
     {
       "name": "chrome_separator",
-      "value": "#C5CCD6"
+      "value": "#3A3944"
     },
     {
       "name": "chrome_content",
-      "value": "#FFFFFF"
+      "value": "#1C1B22"
     },
     {
       "name": "chrome_system_bar",
-      "value": "#F7F8FA"
+      "value": "#1C1B22"
     },
     {
       "name": "chrome_system_bar_content",
-      "value": "#1B1F24"
+      "value": "#F9F9FA"
+    },
+    {
+      "name": "chrome_tab_active",
+      "value": "#121116"
+    },
+    {
+      "name": "chrome_tab_inactive",
+      "value": "#2A2932"
     }
   ]
 }

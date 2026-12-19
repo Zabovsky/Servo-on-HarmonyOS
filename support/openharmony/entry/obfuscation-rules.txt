@@ -20,3 +20,23 @@
 -enable-toplevel-obfuscation
 -enable-filename-obfuscation
 -enable-export-obfuscation
+
+# libservoshell.so exports these names at runtime. Property obfuscation would
+# rewrite ArkTS calls such as servoshell.initServo(...) and crash with
+# "TypeError: undefined is not callable" in release (debug skips obfuscation).
+-keep-property-name
+loadURL
+goBack
+goForward
+registerURLcallback
+registerTerminateCallback
+registerPromptToastCallback
+focusWindow
+closeWindow
+initServo
+onBackground
+notifyEngineKind
+notifyProductPaths
+url
+resourceDir
+commandlineArgs

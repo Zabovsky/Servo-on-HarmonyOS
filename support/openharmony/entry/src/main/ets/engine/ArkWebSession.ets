@@ -1,5 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import { EngineKindName } from '../common/EngineKind';
+import { NEW_TAB_URL, isNewTabUrl } from '../common/NewTabPage';
 
 /**
  * Per-tab ArkWeb session: owns a WebviewController and mirrors URL/history
@@ -21,6 +22,16 @@ export class ArkWebSession {
     if (target.length === 0) {
       return;
     }
+    // ArkWeb cannot load the servo: protocol; show the bundled start page instead.
+    if (isNewTabUrl(target)) {
+      this.url = NEW_TAB_URL;
+      try {
+        this.controller.loadUrl($rawfile('newtab.html'));
+      } catch (e) {
+        console.warn(`ArkWebSession[${this.tabId}] newtab load deferred: ${String(e)}`);
+      }
+      return;
+    }
     this.url = target;
     try {
       this.controller.loadUrl(target);
@@ -32,6 +43,10 @@ export class ArkWebSession {
 
   reload(): void {
     if (this.url.length === 0) {
+      return;
+    }
+    if (isNewTabUrl(this.url)) {
+      this.load(NEW_TAB_URL);
       return;
     }
     try {

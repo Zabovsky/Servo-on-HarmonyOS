@@ -1,3 +1,141 @@
-/* Unused stub: servo:newtab now loads the vendored nightTab build
- * from resource_protocol/nighttab/. Kept so Android embed paths stay valid.
- */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #1c1b22;
+  color: #f9f9fa;
+  font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+}
+
+.ntp {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 16px 48px;
+  box-sizing: border-box;
+}
+
+.logo {
+  margin: 12px 0 20px;
+  font-size: clamp(32px, 6vw, 44px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #e8eaed;
+}
+
+.search {
+  width: min(584px, 92vw);
+}
+
+.search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid #5f6368;
+  border-radius: 24px;
+  background: #202124;
+  color: #e8eaed;
+  font-size: 16px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #8ab4f8;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.search-input::placeholder {
+  color: #9aa0a6;
+}
+
+.groups {
+  width: min(760px, 96vw);
+  margin-top: 28px;
+}
+
+.group-tab {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.group-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.group-labels label {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid #5f6368;
+  color: #e8eaed;
+  font-size: 15px;
+  line-height: 24px;
+  cursor: pointer;
+  background: #292a2d;
+}
+
+#g-frequent:checked ~ .group-labels label[for="g-frequent"],
+#g-work:checked ~ .group-labels label[for="g-work"],
+#g-media:checked ~ .group-labels label[for="g-media"] {
+  background: #8ab4f8;
+  border-color: #8ab4f8;
+  color: #202124;
+  font-weight: 600;
+}
+
+.tiles {
+  display: none;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+
+#g-frequent:checked ~ .tiles-frequent,
+#g-work:checked ~ .tiles-work,
+#g-media:checked ~ .tiles-media {
+  display: grid;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: #292a2d;
+  color: #e8eaed;
+  text-decoration: none;
+  font-size: 14px;
+  text-align: center;
+}
+
+.tile span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: #3c4043;
+  color: #8ab4f8;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.tile:focus,
+.tile:hover {
+  outline: 2px solid #8ab4f8;
+}

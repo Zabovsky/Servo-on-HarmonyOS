@@ -18,7 +18,7 @@
     },
     {
       "name": "url_placeholder",
-      "value": "Поиск или адрес"
+      "value": "Введите запрос или адрес"
     },
     {
       "name": "tab_title",
@@ -67,6 +67,10 @@
     {
       "name": "a11y_cycle_engine",
       "value": "Переключить движок Servo или ArkWeb"
+    },
+    {
+      "name": "a11y_settings",
+      "value": "Настройки"
     }
   ]
 }

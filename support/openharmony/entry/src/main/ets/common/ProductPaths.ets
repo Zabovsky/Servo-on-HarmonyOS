@@ -50,7 +50,7 @@ function writeDefaultAiConfig(path: string): void {
   }
   try {
     const defaults =
-      '{\n  "enabled": false,\n  "backend": "llama.cpp",\n  "note": "Place GGUF under ai/models/; enable later via product settings."\n}\n';
+      '{\n  "enabled": false,\n  "preferred_backend": "ollama",\n  "ollama_base": "http://127.0.0.1:11434",\n  "lmstudio_base": "http://127.0.0.1:1234",\n  "allow_remote": false,\n  "default_model": null,\n  "llama_model_path": null,\n  "connect_timeout_ms": 3000,\n  "read_timeout_ms": 120000\n}\n';
     const file = fs.openSync(path, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE);
     fs.writeSync(file.fd, defaults);
     fs.closeSync(file);

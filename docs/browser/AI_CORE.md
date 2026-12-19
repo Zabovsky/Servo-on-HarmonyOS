@@ -19,7 +19,7 @@ Profile layout (via `browser-storage`): `ai/models/` for GGUF, `ai/config.json` 
 
 ## Client settings UI
 
-Desktop servoshell: toolbar **⚙** opens an egui **Settings** window with a **Local AI** section:
+Desktop servoshell: toolbar **☰** opens an egui **Settings** window with a **Local AI** section. Harmony HAP: the same **☰** in the ArkTS toolbar writes `filesDir/ServoBrowser/ai/config.json`.
 
 - Enable local AI
 - Backend: Ollama / LM Studio / llama.cpp

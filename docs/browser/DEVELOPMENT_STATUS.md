@@ -1,6 +1,6 @@
 # Development status — multi-engine browser on Servo
 
-Last updated: 2026-12-18 (Phase 5 bat scripts)
+Last updated: 2026-12-19 (Firefox-like chrome: square tabs, window-adaptive toolbar)
 
 Living snapshot of environment, blockers, and phase progress. Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Plan: [ROADMAP.md](ROADMAP.md). Agent entry: [`AGENTS.md`](../../AGENTS.md).
 
@@ -97,7 +97,7 @@ More: [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
 | Native `libservoshell.so` | Present under `entry/libs/arm64-v8a/` | Re-package via `Build-Ohos.ps1` (no `-Bootstrap` by default). Full MatePad smoke still pending |
 | HAP package | OK (2026-12-18) | `servoshell-default-signed.hap` via `product=harmonyos` / SignHap |
 | MatePad `hdc install` | OK (2026-12-18) | Device `5XK0226719000074` — `install bundle successfully` for signed HAP |
-| MatePad UI smoke | Not yet | Open the app on device and record launch / chrome / engine switch. **no support claim** until smoke |
+| MatePad UI smoke | Partial (2026-12-19) | Release HAP launches. Omnibox loads `example.com` and `google.com`. `+` opens a second `servo:newtab`. Device HAP is still the pre-overlay-fix install (`updateTime` unchanged). Code now: one surface per tab; NTP has bookmark groups; Firefox-like chrome with square tabs and window-adaptive toolbar; toolbar ☰ saves Local AI settings. Re-package with `-SkipBuild`. **no support claim** |
 
 See [BUILD_HARMONY.md](BUILD_HARMONY.md).
 
@@ -156,7 +156,7 @@ cd G:\Prodjekt\servo
 | `browser/ai-llama` | Done — GGUF validate + stub `LlamaCppBackend` (`BackendUnavailable` until FFI) |
 | Profile `ai/` layout | Done — `browser-storage` `ensure_ai_layout` (`models/`, `config.json`) |
 | `ProductAiSettings` persist | Done — load/save `ai/config.json` |
-| Client settings UI (egui) | Done — toolbar ⚙ → Settings → Local AI (Save/Reload) |
+| Client settings UI (egui) | Done — toolbar ☰ → Settings → Local AI (Save/Reload) |
 | AI chat / side-panel UI | Not started |
 | llama.cpp native FFI | Not linked |
 | Build / run verification | Skipped this phase (code only; bat later) |
@@ -180,8 +180,8 @@ cd G:\Prodjekt\servo
 | On-device `ServoBrowser/` AI + translation dirs | Done — `ProductPaths.ets` from `EntryAbility` |
 | Signing prep docs | Done — `support/openharmony/signing/README.md` |
 | `deviceTypes` | Updated — `default` / `phone` / `tablet` / `2in1` |
-| MatePad Edge chrome UI (3120×2080) | Done — `ChromeMetrics.ets` + OLED/P3 palette + 44vp touch targets; system bars match chrome |
-| Native `.so` / HAP package / MatePad smoke | **Not done** — use Phase 5 bat; no support claim |
+| MatePad Edge chrome UI (3120×2080) | Done — Firefox-like tab strip + toolbar; square tabs with 5vp radius; `ChromeMetrics.ets` scales with window; system bars match chrome |
+| Native `.so` / HAP package / MatePad smoke | Debug HAP installed 2026-12-18; 2026-12-19 smoke: Servo loads example.com/google.com, NTP and YouTube blank. Release native build succeeded 2026-12-19 (0:33:37); HAP package still pending after Windows MAX_PATH cleanup fix. No support claim |
 
 ## Phase 5 — Builds via bat only
 
@@ -197,4 +197,4 @@ cd G:\Prodjekt\servo
 | Verification | Status |
 |--------------|--------|
 | Windows stock via bat | Not re-run this phase — Phase 0A already recorded headless smoke on `servoshell.exe` |
-| OHOS `.so` + package + MatePad install via bat | **Not run yet** — invoke `docs\browser\scripts\build.bat ohos` when ready; no MatePad support claim until smoke is logged here |
+| OHOS `.so` + package + MatePad install via bat | 2026-12-19: `mach build --ohos --release --flavor=harmonyos` succeeded in 0:33:37. `package` failed while cleaning `target/openharmony/.../release` — hvigor ArkTS cache files exceed Windows MAX_PATH (264 chars, WinError 3). `servo.util.delete` now uses `\\?\` paths. Re-run `docs\browser\scripts\build.bat ohos -SkipBuild`. Device still has the 2026-12-18 debug install; no MatePad support claim |

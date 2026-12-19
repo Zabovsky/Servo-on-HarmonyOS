@@ -300,9 +300,10 @@ fn init_app(
 
     crate::init_tracing(servoshell_preferences.tracing_filter.as_deref());
 
-    if native_values.device_type == ohos_deviceinfo::OhosDeviceType::Phone {
-        preferences.set_value("viewport_meta_enabled", PrefValue::Bool(true));
-    }
+    // MatePad Edge (Kirin X90A) reports as tablet and also runs a PC-style
+    // windowed shell. Always honor <meta viewport> so pages layout to the
+    // CSS viewport instead of a 3120×2080 desktop canvas that burns CPU.
+    preferences.set_value("viewport_meta_enabled", PrefValue::Bool(true));
 
     if servoshell_preferences.log_to_file {
         let mut servo_log = PathBuf::from(&native_values.cache_dir);

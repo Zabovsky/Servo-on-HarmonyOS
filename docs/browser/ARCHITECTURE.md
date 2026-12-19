@@ -35,7 +35,7 @@ flowchart TB
 
 | Layer | Role |
 |-------|------|
-| servoshell UI | egui chrome, address bar, tabs; hosts content rect |
+| servoshell UI | egui chrome (tab strip + toolbar), address bar, square tabs; hosts content rect |
 | engine-manager | Per-tab engine selection, lifecycle, switch orchestration |
 | engine-api | Shared traits / messages for navigate, paint/embed, input, cookies |
 | engine adapters | `engine-servo`, `engine-arkweb` (Harmony HAP hosts live Web) |

@@ -1,14 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
   <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0;url=resource:///nighttab/index.html">
-    <title>New Tab</title>
-    <script>
-      location.replace("resource:///nighttab/index.html");
-    </script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Новая вкладка</title>
+    <link rel="stylesheet" href="resource:///newtab.css">
   </head>
   <body>
-    <p><a href="resource:///nighttab/index.html">Open nightTab</a></p>
+    <main class="ntp">
+      <h1 class="logo">Servo</h1>
+      <form class="search" action="https://www.google.com/search" method="get" role="search">
+        <input
+          class="search-input"
+          type="search"
+          name="q"
+          autocomplete="off"
+          autofocus
+          placeholder="Введите запрос"
+          aria-label="Поиск"
+        >
+      </form>
+
+      <nav class="groups" aria-label="Закладки">
+        <input class="group-tab" type="radio" name="group" id="g-frequent" checked>
+        <input class="group-tab" type="radio" name="group" id="g-work">
+        <input class="group-tab" type="radio" name="group" id="g-media">
+        <div class="group-labels">
+          <label for="g-frequent">Частые</label>
+          <label for="g-work">Работа</label>
+          <label for="g-media">Медиа</label>
+        </div>
+
+        <section class="tiles tiles-frequent">
+          <a class="tile" href="https://www.google.com/"><span>G</span>Google</a>
+          <a class="tile" href="https://www.wikipedia.org/"><span>W</span>Wikipedia</a>
+          <a class="tile" href="https://github.com/"><span>Gh</span>GitHub</a>
+          <a class="tile" href="https://translate.google.com/"><span>Tr</span>Переводчик</a>
+          <a class="tile" href="https://www.google.com/maps"><span>M</span>Карты</a>
+          <a class="tile" href="https://example.com/"><span>Ex</span>Example</a>
+        </section>
+
+        <section class="tiles tiles-work">
+          <a class="tile" href="https://mail.google.com/"><span>✉</span>Почта</a>
+          <a class="tile" href="https://drive.google.com/"><span>D</span>Диск</a>
+          <a class="tile" href="https://docs.google.com/"><span>Dc</span>Документы</a>
+          <a class="tile" href="https://calendar.google.com/"><span>C</span>Календарь</a>
+          <a class="tile" href="https://developer.huawei.com/"><span>H</span>Huawei Dev</a>
+          <a class="tile" href="https://servo.org/"><span>S</span>Servo</a>
+        </section>
+
+        <section class="tiles tiles-media">
+          <a class="tile" href="https://www.youtube.com/"><span>Yt</span>YouTube</a>
+          <a class="tile" href="https://www.twitch.tv/"><span>Tw</span>Twitch</a>
+          <a class="tile" href="https://www.kinopoisk.ru/"><span>K</span>Кинопоиск</a>
+          <a class="tile" href="https://music.youtube.com/"><span>Mu</span>Музыка</a>
+          <a class="tile" href="https://www.reddit.com/"><span>R</span>Reddit</a>
+          <a class="tile" href="https://news.google.com/"><span>N</span>Новости</a>
+        </section>
+      </nav>
+    </main>
   </body>
 </html>

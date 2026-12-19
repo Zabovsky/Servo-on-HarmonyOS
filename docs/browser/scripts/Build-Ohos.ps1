@@ -74,12 +74,13 @@ if ($Bootstrap -and -not $SkipBootstrap) {
     Invoke-Mach @('bootstrap', '--ohos', '-y')
 }
 
+# Release native code: debug Servo on MatePad saturates the CPU and spins fans.
 if (-not $SkipBuild) {
-    Invoke-Mach @('build', '--ohos', $flavorArg)
+    Invoke-Mach @('build', '--ohos', '--release', $flavorArg)
 }
 
 if (-not $SkipPackage) {
-    Invoke-Mach @('package', '--ohos', $flavorArg)
+    Invoke-Mach @('package', '--ohos', '--release', $flavorArg)
 }
 
 if (-not $SkipInstall) {
@@ -92,7 +93,7 @@ if (-not $SkipInstall) {
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "hdc list targets returned $LASTEXITCODE — install may still work if one device is connected."
     }
-    Invoke-Mach @('install', '--ohos', $flavorArg)
+    Invoke-Mach @('install', '--ohos', '--release', $flavorArg)
 }
 
 Write-Host '=== OHOS package/install chain finished ==='

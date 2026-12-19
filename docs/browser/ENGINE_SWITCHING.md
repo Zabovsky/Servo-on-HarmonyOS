@@ -20,6 +20,8 @@ How tabs choose and change engines. Policy is owned by `engine-manager` + `compa
 
 - Product fallback on HarmonyOS / OpenHarmony via HAP (`Web` + `@kit.ArkWeb`) and NAPI (`notifyEngineKind`, `notifyProductPaths`).
 - Per-tab sessions in `ArkWebSession`; cookies stay isolated from Servo.
+- HAP chrome applies host hints from `CompatibilityHints.ets` (YouTube, Twitch, Netflix, …) and opens those sites in ArkWeb unless the user locked Servo with the engine badge.
+- Only the active engine surface is mounted per tab, so a hidden ArkWeb `Web` or Servo `XComponent` does not keep painting.
 - No WebView2 / Chromium path.
 
 ## Switch sequence (sketch)

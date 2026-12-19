@@ -20,8 +20,8 @@ Product / flavor for packaging: **`harmonyos`** (MatePad Edge / HarmonyOS NEXT, 
 
 HAP chrome is sized for **HUAWEI MatePad Edge (QXS-W00)**: 14.2″ OLED, **3120×2080**, 264 PPI, 3:2, P3.
 
-- Layout tokens: `entry/src/main/ets/common/ChromeMetrics.ets` (tablet-first; compact fallback for narrow windows)
-- Colors / floats: `entry/src/main/resources/base/element/color.json`, `float.json` (OLED-friendly neutrals + Servo coral accent)
+- Layout tokens: `entry/src/main/ets/common/ChromeMetrics.ets` (tablet / compact / narrow; tabs shrink with the window)
+- Colors / floats: `entry/src/main/resources/base/element/color.json`, `float.json` (dark Firefox-like OLED chrome, square tabs)
 - System bars tinted to match chrome in `EntryAbility.onWindowStageCreate`
 
 Do not claim device support until install + smoke are recorded in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
@@ -84,17 +84,23 @@ Template: `signing/signing-configs.example.json`.
 | Toolbar engine badge | Cycles Servo ↔ ArkWeb per tab |
 | Servo | `XComponent` + `libservoshell.so` |
 | ArkWeb | System `Web` / `WebviewController` (`@kit.ArkWeb`) |
-| NAPI | `notifyEngineKind`, `notifyProductPaths` (+ existing load/nav) |
+| NAPI | `notifyEngineKind`, `notifyProductPaths` (+ existing load/nav). Release ArkGuard must `-keep-property-name` every `libservoshell.so` export and `InitOpts` field (`entry/obfuscation-rules.txt`) |
 | On-device layout | `filesDir/ServoBrowser/{engines,ai,translation}/` — models/packs not in HAP |
+| New tab | Lightweight `servo:newtab` with search + bookmark groups (Частые / Работа / Медиа) |
+| Settings | Toolbar ☰ writes Local AI prefs to `ServoBrowser/ai/config.json` |
 
 ## Native engine (inside the bat)
 
 DevEco does **not** build `libservoshell.so`. `Build-Ohos.ps1` loads `Set-DevEcoEnv.ps1` + Windows host toolchain, then runs:
 
 1. `mach.ps1 bootstrap --ohos -y` only if you pass `-Bootstrap` (not every rebuild)
-2. `mach.ps1 build --ohos --flavor=harmonyos`
-3. `mach.ps1 package --ohos --flavor=harmonyos` (needs `SERVO_OHOS_SIGNING_CONFIG`)
-4. `mach.ps1 install --ohos --flavor=harmonyos` (skip with `-SkipInstall`)
+2. `mach.ps1 build --ohos --release --flavor=harmonyos`
+3. `mach.ps1 package --ohos --release --flavor=harmonyos` (needs `SERVO_OHOS_SIGNING_CONFIG`)
+4. `mach.ps1 install --ohos --release --flavor=harmonyos` (skip with `-SkipInstall`)
+
+Release is the tablet default: a debug `libservoshell.so` keeps MatePad cores busy and spins the fans.
+
+On Windows, re-package first deletes `target/openharmony/<triple>/<mode>`. hvigor’s ArkTS compiler cache writes paths longer than MAX_PATH (260); `mach package` removes that tree through `\\?\` extended paths. If cleanup still fails, confirm the leftover cache under `entry/build/harmonyos/cache`.
 
 ## Device note
 

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Новая вкладка</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #1C1B22;
+        color: #F9F9FA;
+        font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+      }
+      .ntp {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 28px 16px 48px;
+        box-sizing: border-box;
+      }
+      .logo {
+        margin: 12px 0 20px;
+        font-size: 40px;
+        font-weight: 500;
+        color: #e8eaed;
+      }
+      .search { width: min(584px, 92vw); }
+      .search-input {
+        width: 100%;
+        box-sizing: border-box;
+        height: 48px;
+        padding: 0 20px;
+        border: 1px solid #5f6368;
+        border-radius: 24px;
+        background: #202124;
+        color: #e8eaed;
+        font-size: 16px;
+        outline: none;
+      }
+      .groups { width: min(760px, 96vw); margin-top: 28px; }
+      .group-tab { position: absolute; opacity: 0; pointer-events: none; }
+      .group-labels {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 18px;
+      }
+      .group-labels label {
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        border: 1px solid #5f6368;
+        color: #e8eaed;
+        font-size: 15px;
+        line-height: 24px;
+        background: #292a2d;
+      }
+      #g-frequent:checked ~ .group-labels label[for="g-frequent"],
+      #g-work:checked ~ .group-labels label[for="g-work"],
+      #g-media:checked ~ .group-labels label[for="g-media"] {
+        background: #8ab4f8;
+        border-color: #8ab4f8;
+        color: #202124;
+        font-weight: 600;
+      }
+      .tiles {
+        display: none;
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: 12px;
+      }
+      #g-frequent:checked ~ .tiles-frequent,
+      #g-work:checked ~ .tiles-work,
+      #g-media:checked ~ .tiles-media { display: grid; }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 92px;
+        padding: 10px 8px;
+        border-radius: 16px;
+        background: #292a2d;
+        color: #e8eaed;
+        text-decoration: none;
+        font-size: 14px;
+        text-align: center;
+      }
+      .tile span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 8px;
+        border-radius: 12px;
+        background: #3c4043;
+        color: #8ab4f8;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="ntp">
+      <h1 class="logo">Servo</h1>
+      <form class="search" action="https://www.google.com/search" method="get" role="search">
+        <input class="search-input" type="search" name="q" autocomplete="off" autofocus
+          placeholder="Введите запрос" aria-label="Поиск">
+      </form>
+      <nav class="groups" aria-label="Закладки">
+        <input class="group-tab" type="radio" name="group" id="g-frequent" checked>
+        <input class="group-tab" type="radio" name="group" id="g-work">
+        <input class="group-tab" type="radio" name="group" id="g-media">
+        <div class="group-labels">
+          <label for="g-frequent">Частые</label>
+          <label for="g-work">Работа</label>
+          <label for="g-media">Медиа</label>
+        </div>
+        <section class="tiles tiles-frequent">
+          <a class="tile" href="https://www.google.com/"><span>G</span>Google</a>
+          <a class="tile" href="https://www.wikipedia.org/"><span>W</span>Wikipedia</a>
+          <a class="tile" href="https://github.com/"><span>Gh</span>GitHub</a>
+          <a class="tile" href="https://translate.google.com/"><span>Tr</span>Переводчик</a>
+          <a class="tile" href="https://www.google.com/maps"><span>M</span>Карты</a>
+          <a class="tile" href="https://example.com/"><span>Ex</span>Example</a>
+        </section>
+        <section class="tiles tiles-work">
+          <a class="tile" href="https://mail.google.com/"><span>✉</span>Почта</a>
+          <a class="tile" href="https://drive.google.com/"><span>D</span>Диск</a>
+          <a class="tile" href="https://docs.google.com/"><span>Dc</span>Документы</a>
+          <a class="tile" href="https://calendar.google.com/"><span>C</span>Календарь</a>
+          <a class="tile" href="https://developer.huawei.com/"><span>H</span>Huawei Dev</a>
+          <a class="tile" href="https://servo.org/"><span>S</span>Servo</a>
+        </section>
+        <section class="tiles tiles-media">
+          <a class="tile" href="https://www.youtube.com/"><span>Yt</span>YouTube</a>
+          <a class="tile" href="https://www.twitch.tv/"><span>Tw</span>Twitch</a>
+          <a class="tile" href="https://www.kinopoisk.ru/"><span>K</span>Кинопоиск</a>
+          <a class="tile" href="https://music.youtube.com/"><span>Mu</span>Музыка</a>
+          <a class="tile" href="https://www.reddit.com/"><span>R</span>Reddit</a>
+          <a class="tile" href="https://news.google.com/"><span>N</span>Новости</a>
+        </section>
+      </nav>
+    </main>
+  </body>
+</html>

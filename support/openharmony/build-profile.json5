@@ -23,6 +23,21 @@
       {
         "name": "release"
       }
+    ],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\reper\\.ohos\\config\\default_openharmony_zqsWpasO7W-bOPPL2Gu9zl10UpSmE4lRH1wF5CjEwBg=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B7EE2951B26CF1130995F4A3B5BB513DD951568B787E027C27AE20B53763DD45ACBE1B3895331A3",
+          "profile": "C:\\Users\\reper\\.ohos\\config\\default_openharmony_zqsWpasO7W-bOPPL2Gu9zl10UpSmE4lRH1wF5CjEwBg=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\reper\\.ohos\\config\\default_openharmony_zqsWpasO7W-bOPPL2Gu9zl10UpSmE4lRH1wF5CjEwBg=.p12",
+          "storePassword": "0000001BD18217E7093745D8A62DC59767E71F6972CC59B4FEE408509F2BDD9AA5207A8EF7E0041CA494EC"
+        }
+      }
     ]
   },
   "modules": [
